@@ -1,0 +1,119 @@
+import type {
+  DataEngineSnapshot,
+  ExecuteQueryOptions,
+  IngestSourceRequest,
+  QueryExecutionResult,
+  RegisteredDataSource,
+  RuntimeLimitsConfig,
+  TableSchemaInfo,
+} from '@/core/engine/types';
+
+export type WorkerCommand =
+  | {
+      id: string;
+      type: 'init';
+      tempDirectory: string;
+      limits?: RuntimeLimitsConfig;
+    }
+  | {
+      id: string;
+      type: 'executeQuery';
+      sql: string;
+      options?: ExecuteQueryOptions;
+    }
+  | {
+      id: string;
+      type: 'cancelQuery';
+      requestId: string;
+    }
+  | {
+      id: string;
+      type: 'registerSource';
+      request: IngestSourceRequest;
+    }
+  | {
+      id: string;
+      type: 'listXlsxSheets';
+      filePath?: string;
+      buffer?: Uint8Array;
+    }
+  | {
+      id: string;
+      type: 'removeSource';
+      alias: string;
+    }
+  | {
+      id: string;
+      type: 'listTables';
+    }
+  | {
+      id: string;
+      type: 'updateLimits';
+      limits: RuntimeLimitsConfig;
+    }
+  | {
+      id: string;
+      type: 'resetSession';
+    }
+  | {
+      id: string;
+      type: 'getSnapshot';
+    };
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+export type WorkerCommandPayload = DistributiveOmit<WorkerCommand, 'id'>;
+
+export type WorkerResponse =
+  | {
+      id: string;
+      ok: true;
+      data: unknown;
+    }
+  | {
+      id: string;
+      ok: false;
+      error: string;
+      code?: 'CANCELLED' | 'TIMEOUT' | 'SQL_ERROR' | 'ENGINE_ERROR';
+    };
+
+export interface NativeDialogFilter {
+  name: string;
+  extensions: string[];
+}
+
+export interface PickFilesOptions {
+  title?: string;
+  multiSelections?: boolean;
+  filters?: NativeDialogFilter[];
+}
+
+export interface SaveTextFileOptions {
+  defaultPath?: string;
+  content: string;
+  filters?: NativeDialogFilter[];
+}
+
+/**
+ * Ponte tipada exposta via Electron contextBridge em window.dataAuditBridge.
+ */
+export interface ElectronDataAuditBridge {
+  readonly isDesktop: true;
+  readonly platform: string;
+  readonly electronVersion: string;
+
+  initEngine(): Promise<DataEngineSnapshot>;
+  getSnapshot(): Promise<DataEngineSnapshot>;
+  registerSource(request: IngestSourceRequest): Promise<RegisteredDataSource>;
+  listXlsxSheets(source: { filePath?: string; buffer?: ArrayBuffer }): Promise<string[]>;
+  removeSource(alias: string): Promise<void>;
+  listTables(): Promise<TableSchemaInfo[]>;
+  executeQuery(sql: string, options?: ExecuteQueryOptions): Promise<QueryExecutionResult>;
+  cancelQuery(requestId: string): Promise<boolean>;
+  updateRuntimeLimits(limits: RuntimeLimitsConfig): Promise<DataEngineSnapshot>;
+  resetSession(): Promise<DataEngineSnapshot>;
+
+  /** Utilitários nativos de sistema de arquivos (sem expor Node fs ao renderer) */
+  pickFiles(options?: PickFilesOptions): Promise<string[]>;
+  getPathForFile(file: File): string;
+  saveTextFile(options: SaveTextFileOptions): Promise<{ saved: boolean; filePath?: string }>;
+}
