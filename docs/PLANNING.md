@@ -1,0 +1,119 @@
+# DataAudit — Plano de Arquitetura Técnica & Roadmap do MVP (v0.1)
+
+> **Status:** Aprovado para implementação incremental (iniciando pela Fase 0).  
+> **Documento de referência oficial** do repositório `DataAudit` (`github.com/isaiassousa032/DataAudit`).  
+> **Inspiração & Reuso:** Motores determinísticos adaptados e desacoplados do DataDojo, sem acoplamento de repositório nem gabaritos educacionais.
+
+---
+
+## Decisões Arquiteturais Aprovadas
+
+1. **Stack Desktop:** **Electron + `@duckdb/node-api`** (100% TypeScript, binários N-API pré-compilados sem toolchain Rust/C++, isolamento em `utilityProcess`).
+2. **Nome Oficial:** **`DataAudit`**.
+3. **Escopo do MVP (v0.1 — Audit Core):** Ingestão multi-formato (`.parquet`, `.csv`, `.json`/`.jsonl`, `.xlsx`, `.duckdb`) + SQL Workbench + Raio-X Automático por Tabela (Profiling/Outliers/Degeneradas, Higiene de Strings/Zeros à Esquerda, Auto-Descoberta de Grão, Scanner PII/LGPD + View Mascarada) + Visualizador de Explosão de JOINs + Linter de Anti-Patterns SQL + Contratos DQ (incl. Cross-Column) exportáveis para `schema.yml` (dbt) e Relatório Markdown/JSON.
+4. **Build & Fallback Web na v0.1:** Instalador **Windows NSIS + `.exe` portátil** automatizados via **GitHub Releases** + **Fallback Web (DuckDB-Wasm)** pronto desde a v0.1.
+5. **Cadência Incremental:** Implementação por etapas (Fase 0 → Fase 1A → Fase 1B → Fase 1C), parando ao final de cada fase para validação local.
+6. **Ambiente & Idioma:** **`npm`** (`Node v24.15.0` / `npm 11.12.1`), UI e relatórios em **Português (pt-BR)** mantendo termos técnicos de mercado em inglês (*Grain*, *Fan-out*, *Chasm Trap*, *Outliers*, *PII*, *Cross-Column*, *Schema Drift*, *SCD Type 2*).
+7. **Leitura offline de `.xlsx`:** **`exceljs`** para listagem de abas e leitura 100% offline tanto no Desktop quanto no fallback Web.
+
+---
+
+## 1. Visão Geral & Princípios Arquiteturais
+
+O **DataAudit** é uma ferramenta **Desktop local-first** (com **fallback Web opcional** via interface `DataEngine` desacoplada) para **auditoria, diagnóstico e validação determinística de dados reais** em trabalho corporativo e projetos pessoais.
+
+### Princípios Arquiteturais
+- **Motor Analítico Desacoplado (`DataEngine`):** Nenhum componente de UI nem motor de auditoria (`src/core/audit/*`) importa Electron, Node `fs` ou `@duckdb/duckdb-wasm`. Todos recebem `DataEngine` por injeção de dependência.
+- **Isolamento de Execução Pesada (Desktop e Web):**
+  - **Desktop (Electron):** `@duckdb/node-api` roda dentro de um **`utilityProcess.fork()`** dedicado, com *disk spilling* (`temp_directory`), cancelamento real (`connection.interrupt()`) e respawn automático em caso de timeout ou crash.
+  - **Web Fallback:** `@duckdb/duckdb-wasm` (self-hosted em `public/duckdb/`) roda em **Dedicated Web Worker** com timeout e respawn limpo.
+- **Zero-Copy no Disco (Desktop):** Arquivos `.parquet`, `.csv` e `.json`/`.jsonl` (incluindo múltiplos arquivos/globs) são montados como `VIEW`s sobre o SSD (`read_parquet`, `read_csv_auto`, `read_json_auto`). Arquivos `.duckdb` são conectados em modo somente leitura (`ATTACH '...' AS alias (READ_ONLY)`).
+- **Privacidade & Segurança por Design:**
+  - Electron endurecido: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `contextBridge` estrito e `webUtils.getPathForFile(file)` no preload.
+  - **Strict Privacy em Relatórios & IA:** Relatórios Markdown/JSON oferecem toggle **"Ocultar amostras de linhas (Metadata-Only)"** (ativado automaticamente quando há PII). A camada de IA (Fase 3) nasce em `offline_only` / `local_ollama_only` / `metadata_only_cloud`.
+- **Amostragem Inteligente para Tabelas Grandes:** Acima de `500.000` linhas, scans custosos (regex PII, higiene em dezenas de colunas e busca combinatória de chaves compostas) usam amostra controlada (`USING SAMPLE 100000 ROWS`) com opção de scan completo sob demanda.
+
+### Diagrama de Arquitetura
+
+```mermaid
+flowchart TD
+    subgraph UI["Camada de Apresentação (React 19 + TypeScript + Tailwind v4)"]
+        Shell["App Shell Obsidian Dark + Split Panes Persistentes"]
+        Ingest["Data Sources Hub (Drag & Drop / Picker / Multi-file / Sheets)"]
+        XRay["Raio-X da Tabela (Profiling, Outliers, Higiene, Grão, PII)"]
+        Workbench["SQL Workbench (Monaco Local + Virtual Grid + Histórico)"]
+        QueryAudit["Auditoria SQL (JOIN Explosion Visualizer + SQL Anti-Pattern Linter)"]
+        DQ["Contratos DQ (Cross-Column + dbt schema.yml + Export MD/JSON)"]
+        Settings["Configurações (Memória/Timeout, Privacidade, Runtime Info)"]
+    end
+
+    subgraph AuditCore["Motores Determinísticos Agnósticos (src/core/audit/*)"]
+        ProfEng["profilingEngine.ts"]
+        HygEng["hygieneEngine.ts"]
+        GrainEng["grainDiscoveryEngine.ts"]
+        PiiEng["piiScannerEngine.ts"]
+        JoinEng["joinAnalyzerEngine.ts"]
+        LintEng["sqlLinterEngine.ts"]
+        DqEng["dqContractEngine.ts"]
+    end
+
+    subgraph EngineAbstraction["Camada DataEngine (src/core/engine/*)"]
+        Iface["DataEngine Interface + Runtime Factory"]
+        ElecAdapter["ElectronDataEngine (IPC)"]
+        WasmAdapter["WasmDataEngine (Lazy Web Worker)"]
+    end
+
+    subgraph DesktopRuntime["Runtime Desktop (Electron + Isolated UtilityProcess)"]
+        Main["electron/main.ts"]
+        Preload["electron/preload.ts (contextBridge + webUtils)"]
+        UtilProc["electron/duckdbWorker.ts (@duckdb/node-api)"]
+        Disk["Disco Local (Parquet/CSV/JSON/XLSX/DuckDB + Temp Spill)"]
+    end
+
+    subgraph WebRuntime["Runtime Web Fallback (Browser)"]
+        WasmWorker["wasmDuckdb.worker.ts (@duckdb/duckdb-wasm)"]
+        MemFS["Virtual FS (registerFileBuffer + exceljs)"]
+    end
+
+    UI --> AuditCore
+    AuditCore --> Iface
+    Iface --> ElecAdapter
+    Iface --> WasmAdapter
+    ElecAdapter <--> Preload
+    Preload <--> Main
+    Main <--> UtilProc
+    UtilProc <--> Disk
+    WasmAdapter <--> WasmWorker
+    WasmWorker <--> MemFS
+```
+
+---
+
+## 2. Roadmap Incremental
+
+### Fase 0 — Fundação Híbrida (`DataEngine` Desktop + Web), Ingestão & SQL Workbench
+- Scaffold React 19 + TS + Vite 6 + Tailwind v4 + Electron + esbuild + `electron-builder` + Vitest.
+- `ElectronDataEngine` (`utilityProcess` + `@duckdb/node-api` + `temp_directory` + `interrupt()` + respawn) e `WasmDataEngine` (Web Worker local + respawn).
+- Ingestão multi-formato: `.parquet` (incl. múltiplos arquivos/glob), `.csv` (delimitador/header/`all_varchar`), `.json`/`.jsonl`, `.xlsx` (seletor de abas offline via `exceljs`), `.duckdb` (`ATTACH READ_ONLY` no Desktop).
+- SQL Workbench: Monaco Editor offline com autocomplete dinâmico, `ResultGrid` virtualizado, botão Cancelar Query e histórico local (Dexie.js).
+- Gerador de **Dirty Production Fixtures** + testes Vitest rodando contra `@duckdb/node-api` real.
+
+### Fase 1A — Raio-X Automático por Tabela
+- `profilingEngine.ts` (Profiling + colunas constantes / 100% nulas / concentração anômala + outliers IQR/P01-P99).
+- `hygieneEngine.ts` (nulos disfarçados, espaços, drift de caixa/acento, risco de perda de zeros à esquerda).
+- `grainDiscoveryEngine.ts` (auto-descoberta de PK simples e composta 2–3 colunas + teste manual + duplicatas conflitantes + minimalidade).
+- `piiScannerEngine.ts` (heurística + regex DuckDB para PII BR/Global + gerador e auditor de `VIEW` mascarada).
+
+### Fase 1B — Auditoria de Queries & Contratos DQ Exportáveis
+- `joinAnalyzerEngine.ts` (Visualizador de Explosão de JOINs: Fan-out & Chasm Trap).
+- `sqlLinterEngine.ts` (6 anti-patterns SQL estáticos + runtime, incl. `NOT IN` com `NULL` real no DuckDB).
+- `dqContractEngine.ts` (`unique`, `not_null`, `accepted_values`, `relationships`, `range`, `cross_column`, `singular_sql`).
+- Exportadores: `dbt schema.yml` + Relatório de Auditoria em Markdown/JSON com toggle *Metadata-Only* (redação LGPD).
+
+### Fase 1C — Empacotamento Windows, Build Web & GitHub Releases (`v0.1.0`)
+- `electron-builder.yml` (Windows NSIS + Portable `.exe`, `asarUnpack: ["node_modules/@duckdb/**"]`).
+- GitHub Actions (`ci.yml` + `release.yml` com `SHA256SUMS.txt` no GitHub Releases).
+
+### Pós-MVP — Fases 2 e 3
+- **Fase 2:** Schema Drift & Batch Diff (`EXCEPT ALL`), Reconciliação Bronze→Silver→Gold, Completude Temporal (buracos/datas futuras/sentinela), Integridade SCD Tipo 2, Linter de Modelagem ER/Star Schema (import DDL/DBML/`information_schema` em React Flow).
+- **Fase 3:** Assistente IA Strict Privacy (`Metadata-Only` + Ollama local + BYOK opcional), Leitor de pastas `dbt` locais (DAG + auditoria), Conectores externos (PostgreSQL, MySQL, SQLite, S3/GCS, SQL Server, BigQuery, Snowflake).

@@ -1,0 +1,30 @@
+appId: io.github.isaiassousa032.dataaudit
+productName: DataAudit
+copyright: Copyright © 2026 Isaias Sousa
+directories:
+  output: release
+  buildResources: build-resources
+files:
+  - dist-electron/**/*
+  - dist-renderer/**/*
+  - package.json
+asar: true
+asarUnpack:
+  - node_modules/@duckdb/**
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  artifactName: DataAudit-Setup-${version}-${arch}.${ext}
+portable:
+  artifactName: DataAudit-Portable-${version}-${arch}.${ext}
