@@ -27,7 +27,13 @@ const isDev =
   !app.isPackaged &&
   (process.argv.includes('--dev') ||
     Boolean(process.env.VITE_DEV_SERVER_URL || process.env.DATAAUDIT_DEV));
+const isSmokeTest = process.argv.includes('--smoke-test');
 const DEV_URL = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5185';
+
+function getCliArgValue(prefix: string): string | undefined {
+  const found = process.argv.find((arg) => arg.startsWith(prefix));
+  return found ? found.slice(prefix.length) : undefined;
+}
 
 let mainWindow: BrowserWindow | null = null;
 let duckdbProcess: UtilityProcess | null = null;
@@ -190,6 +196,7 @@ async function respawnWorker(): Promise<DataEngineSnapshot> {
 }
 
 function createWindow(): void {
+  const iconPath = path.join(__dirname, '../build-resources/icon.png');
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -197,6 +204,7 @@ function createWindow(): void {
     minHeight: 680,
     backgroundColor: '#0D0E14',
     title: 'DataAudit — Auditoria Local-First de Dados',
+    icon: iconPath,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -343,7 +351,78 @@ function registerIpcHandlers(): void {
   });
 }
 
+async function runPackagedSmokeTest(): Promise<void> {
+  const smokeOut = getCliArgValue('--smoke-out=');
+  const smokeFile = getCliArgValue('--smoke-file=');
+
+  try {
+    const snap = await ensureWorkerReady();
+    const healthRes = await sendToWorker<{ rows: Array<Record<string, unknown>> }>({
+      type: 'executeQuery',
+      sql: 'SELECT version() AS v, 40 + 2 AS answer;',
+      options: { maxRows: 1 },
+    });
+
+    let fileRowCount: number | null = null;
+    if (smokeFile) {
+      const reg = await sendToWorker<RegisteredDataSource>({
+        type: 'registerSource',
+        request: {
+          format: 'parquet',
+          alias: 'smoke_fixture',
+          filePaths: [smokeFile],
+        },
+      });
+      fileRowCount = reg.rowCount;
+    }
+
+    const payload = {
+      ok: true,
+      packaged: app.isPackaged,
+      appVersion: app.getVersion(),
+      electronVersion: process.versions.electron,
+      duckdbVersion: snap.duckdbVersion,
+      answer: healthRes.rows[0]?.answer ?? null,
+      fileRowCount,
+    };
+
+    const json = JSON.stringify(payload, null, 2);
+    if (smokeOut) {
+      await fs.writeFile(smokeOut, json, 'utf8');
+    } else {
+      console.log(json);
+    }
+
+    if (duckdbProcess) {
+      duckdbProcess.kill();
+      duckdbProcess = null;
+    }
+    app.exit(0);
+  } catch (err) {
+    const failPayload = {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+    const json = JSON.stringify(failPayload, null, 2);
+    if (smokeOut) {
+      await fs.writeFile(smokeOut, json, 'utf8');
+    } else {
+      console.error(json);
+    }
+    if (duckdbProcess) {
+      duckdbProcess.kill();
+      duckdbProcess = null;
+    }
+    app.exit(1);
+  }
+}
+
 app.whenReady().then(() => {
+  if (isSmokeTest) {
+    void runPackagedSmokeTest();
+    return;
+  }
+
   registerIpcHandlers();
   createWindow();
 

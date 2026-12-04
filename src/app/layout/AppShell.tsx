@@ -58,7 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Database className="w-3.5 h-3.5 text-info" />
           </div>
           <span className="font-semibold text-sm tracking-tight text-ink-primary">DataAudit</span>
-          <Badge tone="neutral">v0.1 · Fase 1B</Badge>
+          <Badge tone="neutral">v0.1.0</Badge>
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto">

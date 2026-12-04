@@ -7,11 +7,27 @@ directories:
 files:
   - dist-electron/**/*
   - dist-renderer/**/*
+  - build-resources/icon.png
+  - "!dist-renderer/duckdb/**"
+  - "!node_modules/@duckdb/duckdb-wasm/**"
+  - "!node_modules/monaco-editor/**"
+  - "!node_modules/@monaco-editor/**"
+  - "!node_modules/lucide-react/**"
+  - "!node_modules/apache-arrow/**"
+  - "!node_modules/react/**"
+  - "!node_modules/react-dom/**"
+  - "!node_modules/dexie/**"
+  - "!node_modules/dexie-react-hooks/**"
+  - "!node_modules/zustand/**"
+  - "!node_modules/zod/**"
+  - "!node_modules/@tanstack/**"
+  - "!node_modules/react-resizable-panels/**"
   - package.json
 asar: true
 asarUnpack:
   - node_modules/@duckdb/**
 win:
+  icon: build-resources/icon.ico
   target:
     - target: nsis
       arch:
@@ -25,6 +41,9 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
+  shortcutName: DataAudit
+  installerIcon: build-resources/icon.ico
+  uninstallerIcon: build-resources/icon.ico
   artifactName: DataAudit-Setup-${version}-${arch}.${ext}
 portable:
   artifactName: DataAudit-Portable-${version}-${arch}.${ext}
