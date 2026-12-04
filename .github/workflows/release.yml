@@ -1,0 +1,116 @@
+name: Release — Windows Desktop & Web Fallback
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag da release (ex.: v0.1.0). Deixe vazio para usar a versão do package.json.'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-release:
+    name: Build & Publish Windows Release (NSIS + Portable + Web Fallback)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Resolve release tag & version
+        id: meta
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $version = $pkg.version
+          if ("${{ github.event_name }}" -eq "push" -and "${{ github.ref_name }}".StartsWith("v")) {
+            $tag = "${{ github.ref_name }}"
+          } elseif ("${{ inputs.tag }}" -ne "") {
+            $tag = "${{ inputs.tag }}"
+          } else {
+            $tag = "v$version"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Generate icons and fixtures
+        run: |
+          npm run generate:icons
+          npm run generate:fixtures
+
+      - name: Typecheck & Vitest (real @duckdb/node-api)
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build Web Fallback bundle
+        run: npm run build:web
+
+      - name: Build Windows NSIS installer and Portable executable
+        run: npm run dist:win
+
+      - name: Run packaged DataAudit.exe smoke test (unpacked native DuckDB check)
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "release/win-unpacked/DataAudit.exe").Path
+          $fixture = (Resolve-Path "tests/fixtures/generated/dirty_orders.parquet").Path
+          $outFile = Join-Path $env:RUNNER_TEMP "dataaudit-smoke.json"
+          $proc = Start-Process -FilePath $exe -ArgumentList "--smoke-test", "--smoke-file=$fixture", "--smoke-out=$outFile" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) {
+            throw "Packaged smoke test exited with code $($proc.ExitCode)"
+          }
+          if (-not (Test-Path $outFile)) {
+            throw "Smoke test output file was not created."
+          }
+          $res = Get-Content $outFile -Raw | ConvertFrom-Json
+          Write-Host (Get-Content $outFile -Raw)
+          if (-not $res.ok -or $res.answer -ne 42 -or $res.fileRowCount -ne 6) {
+            throw "Packaged smoke test returned invalid payload."
+          }
+
+      - name: Archive Web Fallback bundle
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $zipPath = "release/DataAudit-WebFallback-${{ steps.meta.outputs.version }}.zip"
+          Compress-Archive -Path "dist-web/*" -DestinationPath $zipPath -Force
+
+      - name: Generate SHA256SUMS.txt
+        run: npm run checksums:release
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: DataAudit ${{ steps.meta.outputs.tag }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            ### Artefatos incluídos nesta release
+            - **Windows Installer (`DataAudit-Setup-*.exe`):** instalador NSIS clássico (cria atalho na Área de Trabalho e Menu Iniciar).
+            - **Windows Portable (`DataAudit-Portable-*.exe`):** executável único sem instalação (ideal para rodar direto de uma pasta pessoal).
+            - **Web Fallback (`DataAudit-WebFallback-*.zip`):** build estático 100% client-side sobre `DuckDB-Wasm` para ambientes corporativos que bloqueiam executáveis `.exe`.
+            - **`SHA256SUMS.txt`:** hashes SHA-256 para validação de integridade.
+
+            > **Nota sobre o Windows SmartScreen:** por ser uma ferramenta open-source sem certificado de assinatura digital pago (EV Code Signing), o Windows Defender SmartScreen pode exibir o aviso *"O Windows protegeu o computador"* na primeira execução. Clique em **Mais informações → Executar assim mesmo** (ou valide o hash SHA-256 antes de executar).
+          files: |
+            release/DataAudit-Setup-*.exe
+            release/DataAudit-Portable-*.exe
+            release/DataAudit-WebFallback-*.zip
+            release/SHA256SUMS.txt
