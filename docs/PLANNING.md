@@ -1,6 +1,6 @@
 # DataAudit — Plano de Arquitetura Técnica & Roadmap (`v0.1` → `v0.2` → `v0.3`)
 
-> **Status:** `v0.1.0` (MVP Audit Core + Precision Studio UI) e **Fase 2 (`v0.2.0` — Diff/Reconciliação, Temporal/SCD2 e Modelagem ER/Star)** implementados.  
+> **Status:** `v0.1.0` (MVP Audit Core + Precision Studio UI), **Fase 2 (`v0.2.0` — Diff/Reconciliação, Temporal/SCD2 e Modelagem ER/Star)** e **Fase 3 (`v0.3.0` — Projetos dbt Locais, Conectores Externos `READ-ONLY` e Assistente IA Strict Privacy)** implementados.  
 > **Documento de referência oficial** do repositório `DataAudit` (`github.com/isaiassousa032/DataAudit`).  
 > **Inspiração & Reuso:** Motores determinísticos adaptados e desacoplados do DataDojo, sem acoplamento de repositório nem gabaritos educacionais.
 
@@ -120,5 +120,7 @@ flowchart TD
 - **Fase 2B (`Temporal & SCD2`):** `temporalAuditEngine.ts` (buracos, mediana/IQR de volume, datas sentinela/futuras, freshness lag, cobertura por grupo), `scd2AuditEngine.ts` (6 checagens `LEAD`/`LAG`, mini-timeline, 3 testes singulares dbt).
 - **Fase 2C (`Modelagem ER / Star Schema`):** `ddlDbmlParser.ts` (SQL DDL, DBML, extração DuckDB + export DBML), `schemaModelLinterEngine.ts` (10 regras determinísticas + validação FK `LEFT ANTI JOIN` no DuckDB), canvas interativo com `@xyflow/react` + `@dagrejs/dagre`.
 
-### Fase 3 — IA Strict Privacy, Projetos dbt Locais & Conectores Externos (`v0.3.0`)
-- Assistente IA Strict Privacy (`Metadata-Only` + Ollama local + BYOK opcional), Leitor de pastas `dbt` locais (DAG + auditoria), Conectores externos (PostgreSQL, MySQL, SQLite, S3/GCS, SQL Server, BigQuery, Snowflake).
+### Fase 3 — IA Strict Privacy, Projetos dbt Locais & Conectores Externos (`v0.3.0`) — Concluída
+- **Fase 3A (`Projetos dbt Locais`):** `dbtProjectParser.ts`, `dbtProjectAuditor.ts` (8 regras + reuso do SQL Linter + gerador de `schema.yml`), leitura local via `dialog:pickDirectory` / `webkitdirectory`, grafo DAG interativo com `@xyflow/react` + destaque upstream/downstream (`Alt+9`).
+- **Fase 3B (`Conectores Externos READ-ONLY & Cofre`):** `electron/credentialStore.ts` (`electron.safeStorage` Windows DPAPI), `readOnlySqlGuard.ts`, `connectorSqlBuilders.ts`, Tier 1 DuckDB nativo (`sqlite`, `postgres`, `mysql`, `s3`, `gcs`, `https_url`) e Tier 2 (`mssql` via `tedious`, `bigquery` REST v2 + JWT RS256, `snowflake` SQL REST v2) na sub-aba Conectores de `Fontes & Ingestão` (`Alt+1`).
+- **Fase 3C (`Assistente IA Strict Privacy`):** `privacyFirewall.ts` (Hard Firewall `Metadata-Only` com 0 linhas brutas/PII), `aiProviders.ts` (Ollama Local loopback-only + Google Gemini + OpenRouter + OpenAI/Compatível + Anthropic Claude), proxy seguro IPC em `electron/main.ts` com chaves no `safeStorage`, Drawer acoplável à direita (`Ctrl+Shift+A`) com **Payload Inspector JSON**, renderizador **Markdown** seguro (`MarkdownMessage.tsx`) e seletor de 3 modos em `Motor & Privacidade` (`Ctrl+,`).

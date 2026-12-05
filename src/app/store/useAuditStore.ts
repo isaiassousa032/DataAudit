@@ -43,6 +43,8 @@ interface AuditAppState {
   auditLoadingTable: string | null;
   commandPaletteOpen: boolean;
   temporalInitialTab: 'temporal' | 'scd2';
+  aiDrawerOpen: boolean;
+  aiPendingPrompt: string | null;
 
   setActiveView: (view: ActiveWorkspaceView) => void;
   setSelectedTableName: (tableName: string | null) => void;
@@ -50,6 +52,10 @@ interface AuditAppState {
   setJoinAuditSql: (sql: string) => void;
   setCommandPaletteOpen: (open: boolean) => void;
   toggleCommandPalette: () => void;
+  setAiDrawerOpen: (open: boolean) => void;
+  toggleAiDrawer: () => void;
+  openAiWithPrompt: (prompt: string) => void;
+  clearAiPendingPrompt: () => void;
   setTheme: (theme: UiTheme) => Promise<void>;
   toggleTheme: () => Promise<void>;
   toggleSidebarCollapsed: () => Promise<void>;
@@ -106,6 +112,8 @@ export const useAuditStore = create<AuditAppState>((set, get) => {
     auditLoadingTable: null,
     commandPaletteOpen: false,
     temporalInitialTab: 'temporal',
+    aiDrawerOpen: false,
+    aiPendingPrompt: null,
 
     setActiveView: (view) => set({ activeView: view }),
     setSelectedTableName: (tableName) => set({ selectedTableName: tableName }),
@@ -114,6 +122,10 @@ export const useAuditStore = create<AuditAppState>((set, get) => {
     setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
     toggleCommandPalette: () =>
       set((state) => ({ commandPaletteOpen: !state.commandPaletteOpen })),
+    setAiDrawerOpen: (open) => set({ aiDrawerOpen: open }),
+    toggleAiDrawer: () => set((state) => ({ aiDrawerOpen: !state.aiDrawerOpen })),
+    openAiWithPrompt: (prompt) => set({ aiDrawerOpen: true, aiPendingPrompt: prompt }),
+    clearAiPendingPrompt: () => set({ aiPendingPrompt: null }),
     setTheme: async (theme) => {
       await get().updatePreferences({ theme });
     },

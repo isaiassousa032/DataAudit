@@ -25,6 +25,9 @@ files:
   - "!node_modules/@xyflow/**"
   - "!node_modules/@dagrejs/**"
   - "!node_modules/tedious/**"
+  - "!node_modules/@azure/**"
+  - "!node_modules/@azure-rest/**"
+  - "!node_modules/@typespec/**"
   - package.json
 asar: true
 asarUnpack:

@@ -135,11 +135,19 @@ export function StatusBar() {
         <button
           type="button"
           onClick={() => setActiveView('settings')}
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-elevated text-ok transition-colors cursor-pointer font-mono text-[10px]"
-          title="Modo estrito de privacidade: zero upload externo"
+          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-elevated transition-colors cursor-pointer font-mono text-[10px] ${
+            preferences.privacyMode === 'metadata_only_cloud' ? 'text-warn' : 'text-ok'
+          }`}
+          title="Configurar modo estrito de privacidade e Assistente IA"
         >
           <ShieldCheck className="w-3 h-3" />
-          <span>Offline Only</span>
+          <span>
+            {preferences.privacyMode === 'offline_only'
+              ? 'Offline Only'
+              : preferences.privacyMode === 'local_ollama_only'
+                ? 'Ollama Local'
+                : 'IA Metadata-Only'}
+          </span>
         </button>
 
         <button

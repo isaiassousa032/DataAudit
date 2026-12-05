@@ -212,7 +212,7 @@ export function TableAuditWorkspace() {
         </div>
 
         {report && (
-          <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
             <Badge tone={healthTone}>Saúde: {report.healthScore}/100</Badge>
             <Badge tone={report.counts.fail > 0 ? 'red' : 'neutral'}>
               {report.counts.fail} crítico(s)
@@ -265,7 +265,7 @@ export function TableAuditWorkspace() {
         ) : activeTab === 'summary' ? (
           <div className="h-full overflow-y-auto p-5 max-w-6xl mx-auto space-y-5">
             {/* Cards KPI */}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 font-mono tabular-nums">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-3 font-mono tabular-nums">
               <div className="p-3 rounded-xl bg-surface border border-border-subtle flex flex-col justify-between studio-card">
                 <div className="text-[10px] text-ink-muted whitespace-nowrap truncate">Linhas</div>
                 <div className="text-base font-semibold text-ink-primary mt-1">

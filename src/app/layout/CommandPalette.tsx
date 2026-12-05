@@ -67,6 +67,7 @@ export function CommandPalette() {
     resetSession,
     toggleTheme,
     toggleSidebarCollapsed,
+    toggleAiDrawer,
   } = useAuditStore();
 
   const [query, setQuery] = useState('');
@@ -157,6 +158,17 @@ export function CommandPalette() {
 
     // 3. Ações Rápidas
     list.push({
+      id: 'action:toggle-ai-drawer',
+      section: 'Ações Rápidas',
+      title: 'Abrir / Fechar Assistente IA (Strict Privacy)',
+      subtitle: 'Copiloto acoplável com Firewall Metadata-Only, Ollama local e BYOK opcional',
+      keywords: ['ia', 'ai', 'copilot', 'ollama', 'gemini', 'claude', 'openai', 'assistente'],
+      icon: <Sparkles className="w-4 h-4" />,
+      shortcut: ['Ctrl', 'Shift', 'A'],
+      run: () => toggleAiDrawer(),
+    });
+
+    list.push({
       id: 'action:toggle-theme',
       section: 'Ações Rápidas',
       title:
@@ -243,6 +255,7 @@ export function CommandPalette() {
     selectedTableName,
     setActiveView,
     tables,
+    toggleAiDrawer,
     toggleSidebarCollapsed,
     toggleTheme,
   ]);

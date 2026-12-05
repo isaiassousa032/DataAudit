@@ -31,6 +31,12 @@ import type {
   RemoteTableItem,
   SaveConnectorProfileInput,
 } from '@/core/types/connectors';
+import type {
+  AiCloudProviderKind,
+  AiCompletionRequest,
+  AiProviderKeyStatus,
+} from '@/core/types/ai';
+import { executeAiCompletion, listOllamaModels } from '@/core/ai/aiProviders';
 import {
   assertReadOnlySql,
   buildDuckdbHttpsViewStatements,
@@ -831,6 +837,51 @@ function registerIpcHandlers(): void {
       }
     }
   );
+
+  // =========================================================================
+  // Assistente IA Strict Privacy (safeStorage + HTTP Proxy no Main Process)
+  // =========================================================================
+  const buildAiKeyStatus = async (): Promise<AiProviderKeyStatus> => {
+    const store = getCredentialStore();
+    return {
+      gemini: await store.hasNamedSecret('ai:gemini'),
+      openrouter: await store.hasNamedSecret('ai:openrouter'),
+      openai_compatible: await store.hasNamedSecret('ai:openai_compatible'),
+      anthropic: await store.hasNamedSecret('ai:anthropic'),
+    };
+  };
+
+  ipcMain.handle('ai:getKeyStatus', async () => buildAiKeyStatus());
+
+  ipcMain.handle(
+    'ai:saveKey',
+    async (_event, provider: AiCloudProviderKind, apiKey: string) => {
+      const store = getCredentialStore();
+      if (apiKey.trim()) {
+        await store.setNamedSecret(`ai:${provider}`, apiKey.trim());
+      } else {
+        await store.deleteNamedSecret(`ai:${provider}`);
+      }
+      return buildAiKeyStatus();
+    }
+  );
+
+  ipcMain.handle('ai:deleteKey', async (_event, provider: AiCloudProviderKind) => {
+    await getCredentialStore().deleteNamedSecret(`ai:${provider}`);
+    return buildAiKeyStatus();
+  });
+
+  ipcMain.handle('ai:listOllamaModels', async (_event, baseUrl: string) => {
+    return listOllamaModels(baseUrl);
+  });
+
+  ipcMain.handle('ai:complete', async (_event, request: AiCompletionRequest) => {
+    const apiKey =
+      request.provider !== 'ollama'
+        ? (await getCredentialStore().getNamedSecret(`ai:${request.provider}`)) ?? undefined
+        : undefined;
+    return executeAiCompletion(request, apiKey);
+  });
 }
 
 async function runPackagedSmokeTest(): Promise<void> {

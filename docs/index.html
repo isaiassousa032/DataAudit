@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataAudit v0.2.0 — Guia de Uso</title>
+  <title>DataAudit v0.3.0 — Guia de Uso</title>
   <style>
     :root,
     :root[data-theme="dark"] {
@@ -713,7 +713,7 @@
     <div class="topbar-left">
       <div class="brand">
         <span class="brand-title">DataAudit</span>
-        <span class="badge"><span class="dot dot-ok"></span>v0.2.0</span>
+        <span class="badge"><span class="dot dot-ok"></span>v0.3.0</span>
       </div>
 
       <nav class="doc-switcher" aria-label="Alternar documentação">
@@ -728,7 +728,7 @@
         id="docSearch"
         class="search-input"
         type="search"
-        placeholder="Buscar: parquet, PII, fan-out, SCD2, DBML..."
+        placeholder="Buscar: parquet, dbt, Postgres, Ollama, PII, SCD2..."
         autocomplete="off"
       />
       <span class="search-kbd" aria-hidden="true">
@@ -747,7 +747,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
-        Baixar v0.2.0
+        Baixar v0.3.0
       </a>
     </div>
   </header>
@@ -771,7 +771,9 @@
         <a class="toc-link" href="#diff-recon"><span>6. Diff &amp; Reconciliação</span><span class="toc-shortcut">Alt+6</span></a>
         <a class="toc-link" href="#temporal-scd2"><span>7. Temporal &amp; SCD2</span><span class="toc-shortcut">Alt+7</span></a>
         <a class="toc-link" href="#modelagem-er"><span>8. Modelagem ER / Star</span><span class="toc-shortcut">Alt+8</span></a>
-        <a class="toc-link" href="#configuracoes"><span>9. Motor &amp; Privacidade</span><span class="toc-shortcut">Alt+9</span></a>
+        <a class="toc-link" href="#projetos-dbt"><span>9. Projetos dbt Locais</span><span class="toc-shortcut">Alt+9</span></a>
+        <a class="toc-link" href="#assistente-ia"><span>10. Assistente IA Strict Privacy</span><span class="toc-shortcut">Ctrl+Shift+A</span></a>
+        <a class="toc-link" href="#configuracoes"><span>11. Motor &amp; Privacidade</span><span class="toc-shortcut">Ctrl+,</span></a>
       </div>
 
       <div class="toc-group">
@@ -791,13 +793,13 @@
       <!-- Hero -->
       <div class="hero" id="inicio-rapido">
         <div class="hero-eyebrow">
-          <span class="badge"><span class="dot dot-ok"></span>100% Offline · Seus dados não saem da máquina</span>
+          <span class="badge"><span class="dot dot-ok"></span>Offline Only por padrão · Strict Privacy</span>
           <span class="badge"><span class="dot dot-info"></span>Windows Desktop &amp; Web Fallback</span>
-          <span class="badge badge-muted">Versão v0.2.0</span>
+          <span class="badge badge-muted">Versão v0.3.0</span>
         </div>
         <h1>Guia de Uso do DataAudit</h1>
         <p class="lead">
-          Aprenda passo a passo como carregar arquivos reais (<code>.parquet</code>, <code>.csv</code>, <code>.json</code>, <code>.xlsx</code> e <code>.duckdb</code>), detectar problemas silenciosos de qualidade, evitar explosões de <code>JOIN</code>, validar contratos <code>dbt</code>, reconciliar camadas <em>Bronze → Silver → Gold</em>, auditar históricos <em>SCD Tipo 2</em> e revisar modelos <em>ER / Star Schema</em>.
+          Aprenda passo a passo como carregar arquivos locais (<code>.parquet</code>, <code>.csv</code>, <code>.json</code>, <code>.xlsx</code>, <code>.duckdb</code>) e <strong>conectores externos <code>READ-ONLY</code></strong>, detectar problemas silenciosos de qualidade, evitar explosões de <code>JOIN</code>, auditar <strong>projetos <code>dbt</code> locais</strong>, reconciliar camadas <em>Bronze → Silver → Gold</em>, revisar <em>SCD Tipo 2</em> / <em>ER Star</em> e usar o <strong>Assistente IA <code>Metadata-Only</code></strong> sem vazar dados brutos.
         </p>
         <div class="quick-links">
           <a class="btn btn-primary" href="#instalacao">Como Instalar</a>
@@ -820,7 +822,7 @@
               <span class="card-title">Instalador Windows</span>
               <span class="badge"><span class="dot dot-ok"></span>Setup .exe</span>
             </div>
-            <p class="card-desc"><strong>Recomendado:</strong> baixe <code>DataAudit-Setup-0.2.0-x64.exe</code>. Cria atalho na Área de Trabalho e no Menu Iniciar, lê arquivos multi-GB direto do SSD sem copiar para a RAM e suporta bancos <code>.duckdb</code>.</p>
+            <p class="card-desc"><strong>Recomendado:</strong> baixe <code>DataAudit-Setup-0.3.0-x64.exe</code>. Cria atalho na Área de Trabalho e no Menu Iniciar, lê arquivos multi-GB direto do SSD, suporta <code>.duckdb</code>, conectores externos com cofre <code>safeStorage</code> e proxy seguro de IA.</p>
           </div>
 
           <div class="card searchable-item">
@@ -828,7 +830,7 @@
               <span class="card-title">Versão Portátil</span>
               <span class="badge"><span class="dot dot-info"></span>Portable .exe</span>
             </div>
-            <p class="card-desc">Baixe <code>DataAudit-Portable-0.2.0-x64.exe</code>. Executável único que abre direto sem precisar instalar nada — ideal para testar rápido ou levar em pasta corporativa.</p>
+            <p class="card-desc">Baixe <code>DataAudit-Portable-0.3.0-x64.exe</code>. Executável único que abre direto sem precisar instalar nada — ideal para testar rápido ou levar em pasta corporativa.</p>
           </div>
 
           <div class="card searchable-item">
@@ -836,7 +838,7 @@
               <span class="card-title">Web Fallback (Sem .exe)</span>
               <span class="badge"><span class="dot dot-violet"></span>Web .zip</span>
             </div>
-            <p class="card-desc">Baixe <code>DataAudit-WebFallback-0.2.0.zip</code>. Roda 100% local no navegador via DuckDB-Wasm (ideal para notebooks bloqueados por TI, recomendado para arquivos até ~300 MB).</p>
+            <p class="card-desc">Baixe <code>DataAudit-WebFallback-0.3.0.zip</code>. Roda 100% local no navegador via DuckDB-Wasm (ideal para notebooks bloqueados por TI, recomendado para arquivos até ~300 MB).</p>
           </div>
         </div>
 
@@ -844,7 +846,7 @@
           <strong>Aviso do Windows SmartScreen na primeira abertura:</strong> como o DataAudit é um projeto open-source sem certificado comercial pago, o Windows pode exibir <em>"O Windows protegeu o computador"</em>. Clique em <strong>Mais informações → Executar assim mesmo</strong>. Se desejar conferir a integridade do arquivo antes de abrir, compare o hash com o <code>SHA256SUMS.txt</code> da release:
           <div class="code-block">
             <button class="copy-btn" type="button">Copiar</button>
-            <pre><code>Get-FileHash .\DataAudit-Portable-0.2.0-x64.exe -Algorithm SHA256</code></pre>
+            <pre><code>Get-FileHash .\DataAudit-Portable-0.3.0-x64.exe -Algorithm SHA256</code></pre>
           </div>
         </div>
 
@@ -861,15 +863,15 @@
         <div class="card-grid">
           <div class="card searchable-item">
             <div class="card-title">Barra Superior (Topbar)</div>
-            <p class="card-desc">Traz o botão de recolher a barra lateral (<code>Ctrl+B</code>), o caminho atual (ex.: <code>Raio-X › vendas</code>), a busca global <strong>Command Palette</strong> (<code>Ctrl+K</code>), o botão de alternar entre <strong>Modo Escuro</strong> e <strong>Modo Claro</strong> (<code>Ctrl+Shift+L</code>) e o botão de reiniciar a sessão DuckDB.</p>
+            <p class="card-desc">Traz o botão de recolher a barra lateral (<code>Ctrl+B</code>), o caminho atual (ex.: <code>Raio-X › vendas</code>), a busca global <strong>Command Palette</strong> (<code>Ctrl+K</code>), o botão <strong>IA</strong> que abre/fecha o Assistente <em>Strict Privacy</em> (<code>Ctrl+Shift+A</code>), o alternador de tema (<code>Ctrl+Shift+L</code>) e o botão de reiniciar a sessão DuckDB.</p>
           </div>
           <div class="card searchable-item">
             <div class="card-title">Barra Lateral &amp; Tabelas na Sessão</div>
-            <p class="card-desc">Na parte superior ficam os 9 workspaces (<code>Alt+1..9</code>). Na parte inferior ficam listadas todas as tabelas carregadas com contagem de linhas e uma bolinha de saúde (<span class="dot dot-ok"></span> saudável, <span class="dot dot-warn"></span> alertas, <span class="dot dot-danger"></span> críticos). Clique em uma tabela para abrir o Raio-X ou passe o mouse para abrir no SQL Workbench / Contratos DQ.</p>
+            <p class="card-desc">Na parte superior ficam os 9 workspaces de auditoria (<code>Alt+1..9</code>) e <strong>Motor &amp; Privacidade</strong> (<code>Ctrl+,</code>). Na parte inferior ficam listadas todas as tabelas carregadas com contagem de linhas e bolinha de saúde (<span class="dot dot-ok"></span> saudável, <span class="dot dot-warn"></span> alertas, <span class="dot dot-danger"></span> críticos).</p>
           </div>
           <div class="card searchable-item">
             <div class="card-title">Barra de Status Inferior</div>
-            <p class="card-desc">Indica qual motor está ativo (Desktop Nativo ou Web Fallback), quantidade de tabelas carregadas, tabela selecionada, selo <strong>Offline Only</strong> e atalho rápido de tema.</p>
+            <p class="card-desc">Indica qual motor está ativo (Desktop Nativo ou Web Fallback), quantidade de tabelas carregadas, tabela selecionada, modo de privacidade ativo (<strong>Offline Only</strong>, <strong>Ollama Local</strong> ou <strong>IA Metadata-Only</strong>) e atalho rápido de tema.</p>
           </div>
         </div>
       </section>
@@ -907,6 +909,18 @@
             <div class="step-body">
               <div class="step-title">Defina o alias e comece a auditar</div>
               <p class="step-desc">Após importar, a fonte aparece na lista com ações rápidas: <strong>Raio-X</strong> (auditoria automática), <strong>SQL</strong> (<code>SELECT * LIMIT 100</code>), <strong>DQ</strong> (contratos) ou <strong>Remover</strong>.</p>
+            </div>
+          </li>
+          <li class="step searchable-item">
+            <span class="step-num">4</span>
+            <div class="step-body">
+              <div class="step-title">Sub-aba Conectores Externos (<code>READ-ONLY</code> · v0.3.0)</div>
+              <p class="step-desc">
+                Alterne para a sub-aba <strong>Conectores Externos</strong> no topo da tela <code>Alt+1</code> para consultar bancos e Data Warehouses sem risco de alterar dados de produção (todas as consultas passam pelo guarda estrito <code>READ-ONLY</code>):<br/>
+                • <strong>Tier 1 (Nativo DuckDB):</strong> <code>SQLite</code>, <code>PostgreSQL</code>, <code>MySQL</code>, <code>Amazon S3 / R2 / MinIO</code>, <code>Google Cloud Storage</code> e <code>HTTPS/HTTP</code> (Parquet/CSV/JSON).<br/>
+                • <strong>Tier 2 (Cloud Warehouses — Desktop):</strong> <code>SQL Server (tedious)</code>, <code>Google BigQuery (REST v2 + Service Account JSON)</code> e <code>Snowflake (SQL REST v2)</code> com importação paginada de consultas <code>SELECT</code> para a sessão local.<br/>
+                • <strong>Cofre Criptografado:</strong> no Desktop, senhas e chaves ficam cifradas via <strong>Windows DPAPI (<code>electron.safeStorage</code>)</strong>; nunca são salvas em texto puro.
+              </p>
             </div>
           </li>
         </ol>
@@ -1287,13 +1301,80 @@
         </div>
       </section>
 
-      <!-- 9. Motor & Privacidade -->
-      <section id="configuracoes">
+      <!-- 9. Projetos dbt Locais -->
+      <section id="projetos-dbt">
         <h2>
-          <span class="h2-left"><span class="sec-index">09</span> Motor &amp; Privacidade</span>
+          <span class="h2-left"><span class="sec-index">09</span> Projetos <code>dbt</code> Locais (DAG &amp; Auditoria)</span>
           <span class="kbd">Alt+9</span>
         </h2>
-        <p>Personalize aparência, limites de recursos da sua máquina e padrões de proteção de dados.</p>
+        <p>Audite um repositório <strong>dbt Core</strong> direto do disco — sem instalar Python, <code>dbt-core</code> nem credenciais de Data Warehouse.</p>
+
+        <ol class="steps">
+          <li class="step searchable-item">
+            <span class="step-num">1</span>
+            <div class="step-body">
+              <div class="step-title">Abra a pasta do projeto <code>dbt</code> (ou carregue o Projeto Demo)</div>
+              <p class="step-desc">Clique em <strong>Abrir Pasta dbt</strong> (selecionando a raiz com <code>dbt_project.yml</code>; funciona no Desktop via seletor nativo e no Web via <code>webkitdirectory</code>) ou clique em <strong>Projeto Demo</strong> para testar imediatamente um projeto com violações reais.</p>
+            </div>
+          </li>
+          <li class="step searchable-item">
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <div class="step-title">Explore o DAG e destaque linhagem Upstream / Downstream</div>
+              <p class="step-desc">Clique em qualquer nó (<code>source</code>, <code>staging</code>, <code>intermediate</code>, <code>mart</code>, <code>seed</code>) para destacar automaticamente todos os modelos pais (<em>upstream</em>) e dependentes (<em>downstream</em>). Alterne layout <code>LR / TB</code> na sub-barra do canvas.</p>
+            </div>
+          </li>
+          <li class="step searchable-item">
+            <span class="step-num">3</span>
+            <div class="step-body">
+              <div class="step-title">Corrija os achados das 8 regras + SQL Linter e gere <code>schema.yml</code></div>
+              <p class="step-desc">A auditoria verifica: referências <code>ref()</code>/<code>source()</code> quebradas, ciclos no DAG, modelos órfãos, <code>SELECT *</code>, <code>ref()</code> em staging, modelos sem <code>schema.yml</code>, ausência de testes <code>unique</code>/<code>not_null</code> em PKs e anti-patterns SQL. Na aba <strong>Gerador schema.yml</strong>, baixe em 1 clique o YAML pronto para os modelos não documentados.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 10. Assistente IA Strict Privacy -->
+      <section id="assistente-ia">
+        <h2>
+          <span class="h2-left"><span class="sec-index">10</span> Assistente IA <em>Strict Privacy</em> (<code>Metadata-Only</code>)</span>
+          <span class="kbd">Ctrl+Shift+A</span>
+        </h2>
+        <p>Copiloto lateral acoplável que lê <strong>exclusivamente metadados estruturais</strong> (nomes/tipos de colunas, contagens agregadas, achados do Raio-X/DQ/ER/dbt) — com <strong>0 linhas brutas e 0 valores PII</strong> garantidos por código.</p>
+
+        <div class="card-grid">
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">3 Modos de Privacidade</span>
+              <span class="badge"><span class="dot dot-ok"></span>Offline por padrão</span>
+            </div>
+            <ul class="card-list">
+              <li><strong>Offline Only (padrão):</strong> 0 requisições de rede; o Drawer exibe um bloqueio explícito até você optar por ativar.</li>
+              <li><strong>Ollama Local (<code>127.0.0.1</code>):</strong> 100% na sua máquina com detecção automática dos modelos instalados (bloqueia URLs que não sejam loopback).</li>
+              <li><strong>Cloud BYOK (<code>Metadata-Only</code>):</strong> conecte sua própria API key para <strong>Google Gemini</strong>, <strong>OpenRouter</strong>, <strong>OpenAI / Compatível</strong> (Azure, vLLM, Groq) ou <strong>Anthropic Claude</strong>.</li>
+            </ul>
+          </div>
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">Payload Inspector &amp; Ações 1-Clique</span>
+              <span class="badge"><span class="dot dot-info"></span>0 linhas brutas</span>
+            </div>
+            <ul class="card-list">
+              <li>Abra o painel <strong>Inspecionar Payload JSON</strong> no Drawer para conferir exatamente o que será enviado antes de clicar em Enviar.</li>
+              <li>Use os 4 atalhos contextuais: <strong>Explicar &amp; Corrigir Achados</strong>, <strong>Text-to-SQL</strong>, <strong>Sugerir DQ &amp; dbt</strong> e <strong>Resumo para PR / Slack</strong>.</li>
+              <li>Qualquer bloco SQL retornado traz botões 1-clique para abrir direto no <strong>SQL Workbench</strong> ou auditar em <strong>JOINs &amp; Linter</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. Motor & Privacidade -->
+      <section id="configuracoes">
+        <h2>
+          <span class="h2-left"><span class="sec-index">11</span> Motor &amp; Privacidade</span>
+          <span class="kbd">Ctrl+,</span>
+        </h2>
+        <p>Personalize aparência, limites de recursos da sua máquina, políticas de privacidade/IA e padrões de proteção de dados.</p>
 
         <div class="card-grid">
           <div class="card searchable-item">
@@ -1305,8 +1386,8 @@
             <p class="card-desc">No Desktop, ajuste o teto de RAM do DuckDB (MB), número de threads de CPU, timeout padrão por query (em segundos) e limite de linhas exibidas no preview. Clique em <strong>Salvar e Aplicar</strong> para aplicar imediatamente.</p>
           </div>
           <div class="card searchable-item">
-            <div class="card-title">Padrões de Privacidade &amp; Ingestão</div>
-            <p class="card-desc">Ative por padrão <strong>Ocultar amostras de linhas ao exportar (Metadata-Only)</strong> para segurança LGPD e <strong>Marcar <code>all_varchar</code> em CSV/XLSX</strong> caso trabalhe com muitos códigos/CPFs com zeros à esquerda.</p>
+            <div class="card-title">Política de Privacidade, IA &amp; Cofre <code>safeStorage</code></div>
+            <p class="card-desc">Escolha entre <strong>Offline Only</strong>, <strong>Ollama Local</strong> ou <strong>Cloud BYOK (Metadata-Only)</strong>, detecte modelos Ollama instalados, salve API keys cifradas no cofre DPAPI do sistema operacional e ative por padrão <strong>Ocultar amostras de linhas ao exportar</strong> e <strong><code>all_varchar</code> em CSV/XLSX</strong>.</p>
           </div>
         </div>
       </section>
@@ -1323,8 +1404,10 @@
               <tr class="searchable-item"><td><span class="kbd">Ctrl</span> + <span class="kbd">K</span></td><td>Abre a <strong>Command Palette</strong> para pular entre telas, trocar tabela ativa ou rodar ações rápidas</td></tr>
               <tr class="searchable-item"><td><span class="kbd">Ctrl</span> + <span class="kbd">B</span></td><td>Recolhe ou expande a barra lateral</td></tr>
               <tr class="searchable-item"><td><span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">L</span></td><td>Alterna entre Modo Escuro e Modo Claro</td></tr>
+              <tr class="searchable-item"><td><span class="kbd">Ctrl</span> + <span class="kbd">,</span></td><td>Abre <strong>Motor &amp; Privacidade</strong> (configurações, limites DuckDB e provedores de IA)</td></tr>
+              <tr class="searchable-item"><td><span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">A</span></td><td>Abre ou fecha o Drawer do <strong>Assistente IA Strict Privacy</strong></td></tr>
               <tr class="searchable-item"><td><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span></td><td>Executa a consulta no SQL Workbench ou no Auditor de JOINs</td></tr>
-              <tr class="searchable-item"><td><span class="kbd">Alt</span> + <span class="kbd">1</span> .. <span class="kbd">9</span></td><td>Navega diretamente para cada um dos 9 workspaces</td></tr>
+              <tr class="searchable-item"><td><span class="kbd">Alt</span> + <span class="kbd">1</span> .. <span class="kbd">9</span></td><td>Navega diretamente entre os 9 workspaces de dados (Fontes até Projetos <code>dbt</code>)</td></tr>
             </tbody>
           </table>
         </div>
@@ -1339,14 +1422,14 @@
         <details class="searchable-item" open>
           <summary>Os meus arquivos ou dados corporativos são enviados para algum servidor?</summary>
           <div class="faq-body">
-            <strong>Não.</strong> O DataAudit opera em modo <strong>Offline Only</strong>: 100% do processamento SQL, profiling, scanner PII e modelagem acontece localmente na sua máquina (via DuckDB nativo no Desktop ou DuckDB-Wasm na memória do navegador no Web Fallback). Além disso, os relatórios Markdown/JSON ativam o modo <strong>Metadata-Only</strong> por padrão para não expor linhas brutas nem PII ao colar em chamados ou PRs.
+            <strong>Não por padrão.</strong> O DataAudit nasce em modo <strong>Offline Only</strong>: 100% do processamento SQL, profiling, scanner PII, modelagem e auditoria <code>dbt</code> acontece localmente na sua máquina. Se você optar por ativar o <strong>Assistente IA</strong> em modo <strong>Ollama Local</strong>, o tráfego continua restrito a <code>127.0.0.1</code>; no modo <strong>Cloud BYOK</strong>, o <strong>Hard Privacy Firewall</strong> envia <strong>apenas metadados estruturais</strong> (0 linhas brutas, 0 valores PII), auditáveis antes de cada envio no <strong>Payload Inspector JSON</strong>.
           </div>
         </details>
 
         <details class="searchable-item">
           <summary>Os zeros à esquerda do meu CPF / CEP / código sumiram ao abrir um CSV. Como evitar?</summary>
           <div class="faq-body">
-            Na tela <strong>Fontes &amp; Ingestão</strong> (<code>Alt+1</code>), marque a opção <strong><code>all_varchar</code></strong> antes de registrar o arquivo CSV/TSV — isso instrui o DuckDB a ler todas as colunas como texto preservando <code>01234567890</code> intacto. Você também pode deixar essa opção marcada por padrão em <strong>Motor &amp; Privacidade</strong> (<code>Alt+9</code>).
+            Na tela <strong>Fontes &amp; Ingestão</strong> (<code>Alt+1</code>), marque a opção <strong><code>all_varchar</code></strong> antes de registrar o arquivo CSV/TSV — isso instrui o DuckDB a ler todas as colunas como texto preservando <code>01234567890</code> intacto. Você também pode deixar essa opção marcada por padrão em <strong>Motor &amp; Privacidade</strong> (<code>Ctrl+,</code>).
           </div>
         </details>
 
@@ -1380,7 +1463,7 @@
       </section>
 
       <footer>
-        <span>DataAudit <strong>v0.2.0</strong> · Guia de Uso Offline</span>
+        <span>DataAudit <strong>v0.3.0</strong> · Guia de Uso Offline</span>
         <span>
           <a href="architecture.html">Documentação Técnica &amp; Arquitetura →</a>
           ·
