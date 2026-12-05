@@ -37,6 +37,14 @@ const bridge: ElectronDataAuditBridge = {
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   saveTextFile: (options: SaveTextFileOptions) =>
     ipcRenderer.invoke('dialog:saveTextFile', options),
+
+  listConnectorProfiles: () => ipcRenderer.invoke('connectors:listProfiles'),
+  saveConnectorProfile: (input) => ipcRenderer.invoke('connectors:saveProfile', input),
+  deleteConnectorProfile: (id) => ipcRenderer.invoke('connectors:deleteProfile', id),
+  testConnectorConnection: (profileId) =>
+    ipcRenderer.invoke('connectors:testConnection', profileId),
+  listRemoteTables: (profileId) => ipcRenderer.invoke('connectors:listRemoteTables', profileId),
+  importRemoteTable: (request) => ipcRenderer.invoke('connectors:importRemoteTable', request),
 };
 
 contextBridge.exposeInMainWorld('dataAuditBridge', bridge);

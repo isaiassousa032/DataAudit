@@ -8,6 +8,14 @@ import type {
   TableSchemaInfo,
 } from '@/core/engine/types';
 import type { DbtProjectScanResult } from '@/core/types/dbtProject';
+import type {
+  ConnectorTestResult,
+  ExternalConnectorProfile,
+  ImportRemoteTableRequest,
+  ImportRemoteTableResult,
+  RemoteTableItem,
+  SaveConnectorProfileInput,
+} from '@/core/types/connectors';
 
 export type WorkerCommand =
   | {
@@ -59,6 +67,16 @@ export type WorkerCommand =
   | {
       id: string;
       type: 'getSnapshot';
+    }
+  | {
+      id: string;
+      type: 'runStatements';
+      statements: string[];
+    }
+  | {
+      id: string;
+      type: 'listAttachedCatalogTables';
+      alias: string;
     };
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
@@ -119,4 +137,12 @@ export interface ElectronDataAuditBridge {
   scanDbtProjectFolder(dirPath: string): Promise<DbtProjectScanResult>;
   getPathForFile(file: File): string;
   saveTextFile(options: SaveTextFileOptions): Promise<{ saved: boolean; filePath?: string }>;
+
+  /** Conectores Externos READ-ONLY & Cofre Criptografado (safeStorage) */
+  listConnectorProfiles(): Promise<ExternalConnectorProfile[]>;
+  saveConnectorProfile(input: SaveConnectorProfileInput): Promise<ExternalConnectorProfile>;
+  deleteConnectorProfile(id: string): Promise<boolean>;
+  testConnectorConnection(profileId: string): Promise<ConnectorTestResult>;
+  listRemoteTables(profileId: string): Promise<RemoteTableItem[]>;
+  importRemoteTable(request: ImportRemoteTableRequest): Promise<ImportRemoteTableResult>;
 }

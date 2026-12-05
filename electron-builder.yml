@@ -24,6 +24,7 @@ files:
   - "!node_modules/react-resizable-panels/**"
   - "!node_modules/@xyflow/**"
   - "!node_modules/@dagrejs/**"
+  - "!node_modules/tedious/**"
   - package.json
 asar: true
 asarUnpack:

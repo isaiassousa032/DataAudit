@@ -5,6 +5,7 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  safeStorage,
   utilityProcess,
   type UtilityProcess,
 } from 'electron';
@@ -23,6 +24,40 @@ import type {
   WorkerResponse,
 } from './ipcProtocol';
 import type { DbtProjectFileEntry, DbtProjectScanResult } from '@/core/types/dbtProject';
+import type {
+  ConnectorTestResult,
+  ImportRemoteTableRequest,
+  ImportRemoteTableResult,
+  RemoteTableItem,
+  SaveConnectorProfileInput,
+} from '@/core/types/connectors';
+import {
+  assertReadOnlySql,
+  buildDuckdbHttpsViewStatements,
+  buildDuckdbMysqlAttachStatements,
+  buildDuckdbObjectStorageStatements,
+  buildDuckdbPostgresAttachStatements,
+  buildDuckdbSqliteAttachStatements,
+  buildSnapshotTableStatements,
+  sanitizeConnectorErrorMessage,
+} from '@/core/connectors';
+import { quoteSqlIdentifier, sanitizeTableAlias } from '@/core/engine/valueSerializer';
+import {
+  listBigQueryTables,
+  listMssqlTables,
+  listSnowflakeTables,
+  queryBigQuerySnapshot,
+  queryMssqlSnapshot,
+  querySnowflakeSnapshot,
+  testBigQueryConnection,
+  testMssqlConnection,
+  testSnowflakeConnection,
+} from './connectors';
+import {
+  createAesFallbackCryptoBackend,
+  CredentialStore,
+  type SecretCryptoBackend,
+} from './credentialStore';
 
 const isDev =
   !app.isPackaged &&
@@ -40,6 +75,30 @@ let mainWindow: BrowserWindow | null = null;
 let duckdbProcess: UtilityProcess | null = null;
 let workerReadyPromise: Promise<DataEngineSnapshot> | null = null;
 let respawnCount = 0;
+let credentialStore: CredentialStore | null = null;
+
+function getCredentialStore(): CredentialStore {
+  if (credentialStore) return credentialStore;
+  let backend: SecretCryptoBackend;
+  if (safeStorage.isEncryptionAvailable()) {
+    backend = {
+      encrypt(plaintext: string): string {
+        return `dpapi:${safeStorage.encryptString(plaintext).toString('base64')}`;
+      },
+      decrypt(ciphertext: string): string {
+        if (ciphertext.startsWith('dpapi:')) {
+          const buf = Buffer.from(ciphertext.slice('dpapi:'.length), 'base64');
+          return safeStorage.decryptString(buf);
+        }
+        return createAesFallbackCryptoBackend().decrypt(ciphertext);
+      },
+    };
+  } else {
+    backend = createAesFallbackCryptoBackend();
+  }
+  credentialStore = new CredentialStore(app.getPath('userData'), backend);
+  return credentialStore;
+}
 
 interface PendingWorkerRequest {
   resolve: (value: unknown) => void;
@@ -450,6 +509,328 @@ function registerIpcHandlers(): void {
       truncated,
     };
   });
+
+  // =========================================================================
+  // Conectores Externos READ-ONLY & Cofre Criptografado (Fase 3B)
+  // =========================================================================
+  ipcMain.handle('connectors:listProfiles', async () => {
+    return getCredentialStore().listConnectorProfiles();
+  });
+
+  ipcMain.handle('connectors:saveProfile', async (_event, input: SaveConnectorProfileInput) => {
+    return getCredentialStore().saveConnectorProfile(input);
+  });
+
+  ipcMain.handle('connectors:deleteProfile', async (_event, id: string) => {
+    return getCredentialStore().deleteConnectorProfile(id);
+  });
+
+  ipcMain.handle(
+    'connectors:testConnection',
+    async (_event, profileId: string): Promise<ConnectorTestResult> => {
+      const startedAt = performance.now();
+      const entry = await getCredentialStore().getConnectorWithSecrets(profileId);
+      if (!entry) {
+        return {
+          ok: false,
+          latencyMs: 0,
+          message: 'Perfil de conexão não encontrado.',
+        };
+      }
+      const { profile, secrets } = entry;
+
+      try {
+        if (profile.kind === 'bigquery') {
+          return await testBigQueryConnection(profile, secrets);
+        }
+        if (profile.kind === 'snowflake') {
+          return await testSnowflakeConnection(profile, secrets);
+        }
+        if (profile.kind === 'mssql') {
+          return await testMssqlConnection(profile, secrets);
+        }
+
+        await ensureWorkerReady();
+        const probeAlias = `probe_${sanitizeTableAlias(profile.id).slice(0, 18)}`;
+
+        if (profile.kind === 'sqlite') {
+          if (!profile.filePath) throw new Error('Informe o caminho do arquivo .sqlite/.db.');
+          const stmts = buildDuckdbSqliteAttachStatements(probeAlias, profile.filePath);
+          await sendToWorker({ type: 'runStatements', statements: stmts }, 20000);
+          const tables = await sendToWorker<RemoteTableItem[]>({
+            type: 'listAttachedCatalogTables',
+            alias: probeAlias,
+          });
+          await sendToWorker({
+            type: 'runStatements',
+            statements: [`DETACH DATABASE IF EXISTS ${quoteSqlIdentifier(probeAlias)};`],
+          });
+          return {
+            ok: true,
+            latencyMs: Math.round(performance.now() - startedAt),
+            message: `SQLite válido (READ_ONLY) · ${tables.length} tabela(s) detectada(s).`,
+            serverVersion: 'DuckDB sqlite extension',
+          };
+        }
+
+        if (profile.kind === 'postgres') {
+          const stmts = buildDuckdbPostgresAttachStatements(probeAlias, profile, secrets);
+          await sendToWorker({ type: 'runStatements', statements: stmts }, 25000);
+          const tables = await sendToWorker<RemoteTableItem[]>({
+            type: 'listAttachedCatalogTables',
+            alias: probeAlias,
+          });
+          await sendToWorker({
+            type: 'runStatements',
+            statements: [`DETACH DATABASE IF EXISTS ${quoteSqlIdentifier(probeAlias)};`],
+          });
+          return {
+            ok: true,
+            latencyMs: Math.round(performance.now() - startedAt),
+            message: `PostgreSQL conectado (READ_ONLY) · ${tables.length} tabela(s) visível(is).`,
+            serverVersion: 'DuckDB postgres extension',
+          };
+        }
+
+        if (profile.kind === 'mysql') {
+          const stmts = buildDuckdbMysqlAttachStatements(probeAlias, profile, secrets);
+          await sendToWorker({ type: 'runStatements', statements: stmts }, 25000);
+          const tables = await sendToWorker<RemoteTableItem[]>({
+            type: 'listAttachedCatalogTables',
+            alias: probeAlias,
+          });
+          await sendToWorker({
+            type: 'runStatements',
+            statements: [`DETACH DATABASE IF EXISTS ${quoteSqlIdentifier(probeAlias)};`],
+          });
+          return {
+            ok: true,
+            latencyMs: Math.round(performance.now() - startedAt),
+            message: `MySQL conectado (READ_ONLY) · ${tables.length} tabela(s) visível(is).`,
+            serverVersion: 'DuckDB mysql extension',
+          };
+        }
+
+        if (profile.kind === 's3' || profile.kind === 'gcs') {
+          const stmts = buildDuckdbObjectStorageStatements(probeAlias, profile, secrets);
+          await sendToWorker({ type: 'runStatements', statements: stmts }, 25000);
+          await sendToWorker({
+            type: 'executeQuery',
+            sql: `SELECT * FROM ${quoteSqlIdentifier(probeAlias)} LIMIT 1;`,
+            options: { maxRows: 1 },
+          });
+          await sendToWorker({
+            type: 'runStatements',
+            statements: [`DROP VIEW IF EXISTS ${quoteSqlIdentifier(probeAlias)};`],
+          });
+          return {
+            ok: true,
+            latencyMs: Math.round(performance.now() - startedAt),
+            message: `Leitura ${profile.kind.toUpperCase()} validada com sucesso via httpfs.`,
+            serverVersion: 'DuckDB httpfs',
+          };
+        }
+
+        if (profile.kind === 'https_url') {
+          if (!profile.url) throw new Error('Informe a URL HTTPS do arquivo.');
+          const stmts = buildDuckdbHttpsViewStatements(probeAlias, profile.url, profile.fileFormat);
+          await sendToWorker({ type: 'runStatements', statements: stmts }, 25000);
+          await sendToWorker({
+            type: 'executeQuery',
+            sql: `SELECT * FROM ${quoteSqlIdentifier(probeAlias)} LIMIT 1;`,
+            options: { maxRows: 1 },
+          });
+          await sendToWorker({
+            type: 'runStatements',
+            statements: [`DROP VIEW IF EXISTS ${quoteSqlIdentifier(probeAlias)};`],
+          });
+          return {
+            ok: true,
+            latencyMs: Math.round(performance.now() - startedAt),
+            message: 'Arquivo HTTPS acessível e legível via DuckDB httpfs.',
+            serverVersion: 'DuckDB httpfs',
+          };
+        }
+
+        throw new Error(`Tipo de conector não suportado: ${profile.kind}`);
+      } catch (err) {
+        return {
+          ok: false,
+          latencyMs: Math.round(performance.now() - startedAt),
+          message: sanitizeConnectorErrorMessage(
+            err instanceof Error ? err.message : String(err),
+            secrets
+          ),
+        };
+      }
+    }
+  );
+
+  ipcMain.handle(
+    'connectors:listRemoteTables',
+    async (_event, profileId: string): Promise<RemoteTableItem[]> => {
+      const entry = await getCredentialStore().getConnectorWithSecrets(profileId);
+      if (!entry) throw new Error('Perfil de conexão não encontrado.');
+      const { profile, secrets } = entry;
+
+      try {
+        if (profile.kind === 'bigquery') return await listBigQueryTables(profile, secrets);
+        if (profile.kind === 'snowflake') return await listSnowflakeTables(profile, secrets);
+        if (profile.kind === 'mssql') return await listMssqlTables(profile, secrets);
+
+        if (profile.kind === 'sqlite' || profile.kind === 'postgres' || profile.kind === 'mysql') {
+          await ensureWorkerReady();
+          const alias = sanitizeTableAlias(profile.name || profile.kind);
+          const stmts =
+            profile.kind === 'sqlite'
+              ? buildDuckdbSqliteAttachStatements(alias, profile.filePath ?? '')
+              : profile.kind === 'postgres'
+                ? buildDuckdbPostgresAttachStatements(alias, profile, secrets)
+                : buildDuckdbMysqlAttachStatements(alias, profile, secrets);
+          await sendToWorker({ type: 'runStatements', statements: stmts }, 30000);
+          return await sendToWorker<RemoteTableItem[]>({
+            type: 'listAttachedCatalogTables',
+            alias,
+          });
+        }
+
+        return [];
+      } catch (err) {
+        throw new Error(
+          sanitizeConnectorErrorMessage(
+            err instanceof Error ? err.message : String(err),
+            secrets
+          )
+        );
+      }
+    }
+  );
+
+  ipcMain.handle(
+    'connectors:importRemoteTable',
+    async (_event, request: ImportRemoteTableRequest): Promise<ImportRemoteTableResult> => {
+      const entry = await getCredentialStore().getConnectorWithSecrets(request.profileId);
+      if (!entry) throw new Error('Perfil de conexão não encontrado.');
+      const { profile, secrets } = entry;
+      const alias = sanitizeTableAlias(request.alias || request.tableName || profile.name);
+      const limit = Math.max(1, Math.min(request.limitRows ?? 10000, 100000));
+
+      try {
+        await ensureWorkerReady();
+
+        // Tier 1A: ATTACH catálogo READ_ONLY (SQLite, PostgreSQL, MySQL)
+        if (profile.kind === 'sqlite' || profile.kind === 'postgres' || profile.kind === 'mysql') {
+          const stmts =
+            profile.kind === 'sqlite'
+              ? buildDuckdbSqliteAttachStatements(alias, profile.filePath ?? '')
+              : profile.kind === 'postgres'
+                ? buildDuckdbPostgresAttachStatements(alias, profile, secrets)
+                : buildDuckdbMysqlAttachStatements(alias, profile, secrets);
+          await sendToWorker({ type: 'runStatements', statements: stmts }, 30000);
+          const tables = await sendToWorker<RemoteTableItem[]>({
+            type: 'listAttachedCatalogTables',
+            alias,
+          });
+          return {
+            alias,
+            mode: 'attached_catalog',
+            rowCount: tables.length,
+            columnCount: 0,
+            attachedTables: tables.map((t) => t.qualifiedName),
+            message: `Catálogo "${alias}" anexado em READ_ONLY (${tables.length} tabela(s) disponíveis na sessão).`,
+          };
+        }
+
+        // Tier 1B: Object Storage S3/GCS & HTTPS VIEW
+        if (profile.kind === 's3' || profile.kind === 'gcs' || profile.kind === 'https_url') {
+          const stmts =
+            profile.kind === 'https_url'
+              ? buildDuckdbHttpsViewStatements(
+                  alias,
+                  request.objectUri || profile.url || '',
+                  request.fileFormat ?? profile.fileFormat
+                )
+              : buildDuckdbObjectStorageStatements(
+                  alias,
+                  profile,
+                  secrets,
+                  request.objectUri,
+                  request.fileFormat
+                );
+          await sendToWorker({ type: 'runStatements', statements: stmts }, 30000);
+          const desc = await sendToWorker<{ rows: Array<Record<string, unknown>> }>({
+            type: 'executeQuery',
+            sql: `DESCRIBE ${quoteSqlIdentifier(alias)};`,
+            options: { maxRows: 500 },
+          });
+          const cnt = await sendToWorker<{ rows: Array<Record<string, unknown>> }>({
+            type: 'executeQuery',
+            sql: `SELECT COUNT(*) AS cnt FROM ${quoteSqlIdentifier(alias)};`,
+            options: { maxRows: 1 },
+          });
+          const rowCount = Number(cnt.rows[0]?.cnt ?? 0);
+          return {
+            alias,
+            mode: 'view',
+            rowCount,
+            columnCount: desc.rows.length,
+            message: `VIEW "${alias}" criada via httpfs (${rowCount.toLocaleString('pt-BR')} linhas × ${desc.rows.length} colunas).`,
+          };
+        }
+
+        // Tier 2: Snapshot READ-ONLY (SQL Server, BigQuery, Snowflake)
+        const wherePart = request.whereClause?.trim()
+          ? ` WHERE ${request.whereClause.trim()}`
+          : '';
+
+        let sqlToRun = request.customSelectSql?.trim();
+        if (!sqlToRun) {
+          if (!request.tableName) {
+            throw new Error('Selecione uma tabela remota ou informe uma consulta SELECT.');
+          }
+          if (profile.kind === 'mssql') {
+            const schema = request.schemaName || 'dbo';
+            sqlToRun = `SELECT TOP ${limit} * FROM [${schema}].[${request.tableName}]${wherePart}`;
+          } else if (profile.kind === 'bigquery') {
+            const ds = request.schemaName || profile.dataset || '';
+            const proj = profile.projectId || '';
+            sqlToRun = `SELECT * FROM \`${proj}.${ds}.${request.tableName}\`${wherePart} LIMIT ${limit}`;
+          } else {
+            const schema = request.schemaName || profile.schema || 'PUBLIC';
+            sqlToRun = `SELECT * FROM "${schema}"."${request.tableName}"${wherePart} LIMIT ${limit}`;
+          }
+        }
+
+        const guard = assertReadOnlySql(sqlToRun);
+        if (!guard.ok) throw new Error(guard.reason);
+
+        const snap =
+          profile.kind === 'mssql'
+            ? await queryMssqlSnapshot(profile, secrets, guard.sanitizedSql, limit)
+            : profile.kind === 'bigquery'
+              ? await queryBigQuerySnapshot(profile, secrets, guard.sanitizedSql, limit)
+              : await querySnowflakeSnapshot(profile, secrets, guard.sanitizedSql, limit);
+
+        const ddlStmts = buildSnapshotTableStatements(alias, snap.columns, snap.rows);
+        await sendToWorker({ type: 'runStatements', statements: ddlStmts }, 45000);
+
+        return {
+          alias,
+          mode: 'snapshot_table',
+          rowCount: snap.rows.length,
+          columnCount: snap.columns.length,
+          message: `Snapshot "${alias}" importado (${snap.rows.length.toLocaleString('pt-BR')} linhas × ${snap.columns.length} colunas) pronto para auditoria local.`,
+        };
+      } catch (err) {
+        throw new Error(
+          sanitizeConnectorErrorMessage(
+            err instanceof Error ? err.message : String(err),
+            secrets
+          )
+        );
+      }
+    }
+  );
 }
 
 async function runPackagedSmokeTest(): Promise<void> {

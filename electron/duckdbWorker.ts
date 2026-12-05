@@ -67,6 +67,13 @@ parentPort.on('message', async (event) => {
       case 'getSnapshot':
         data = core.getSnapshot();
         break;
+      case 'runStatements':
+        await core.runStatements(cmd.statements);
+        data = true;
+        break;
+      case 'listAttachedCatalogTables':
+        data = await core.listAttachedCatalogTables(cmd.alias);
+        break;
     }
     reply({ id: cmd.id, ok: true, data });
   } catch (err) {
