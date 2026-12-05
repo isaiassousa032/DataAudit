@@ -14,3 +14,5 @@ export * from './temporalCompletenessEngine';
 export * from './scd2AuditEngine';
 export * from './ddlDbmlParser';
 export * from './schemaModelLinterEngine';
+export * from './dbtProjectParser';
+export * from './dbtProjectAuditor';

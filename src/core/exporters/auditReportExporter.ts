@@ -1,6 +1,8 @@
 import type {
   AuditExportOptions,
   BatchDiffReport,
+  DbtProjectAuditReport,
+  DbtProjectGraph,
   DqContractExecutionSummary,
   JoinStepAnalysis,
   LayerReconciliationReport,
@@ -25,6 +27,8 @@ export interface AuditReportExportInput {
   scd2Report?: Scd2AuditReport;
   schemaModel?: SchemaModelGraph;
   schemaModelLint?: SchemaModelLintReport;
+  dbtProject?: DbtProjectGraph;
+  dbtAudit?: DbtProjectAuditReport;
   options: AuditExportOptions;
 }
 
@@ -50,6 +54,8 @@ export function exportAuditReportToMarkdown(input: AuditReportExportInput): stri
     scd2Report,
     schemaModel,
     schemaModelLint,
+    dbtProject,
+    dbtAudit,
     options,
   } = input;
   const redact = options.redactRowSamples;
@@ -69,7 +75,9 @@ export function exportAuditReportToMarkdown(input: AuditReportExportInput): stri
                 ? `Relatório de Integridade SCD Tipo 2 — \`${scd2Report.tableName}\``
                 : schemaModelLint
                   ? `Relatório de Modelagem ER / Star Schema — DataAudit`
-                  : 'Relatório de Auditoria DataAudit');
+                  : dbtAudit
+                    ? `Relatório de Auditoria Projeto dbt — \`${dbtProject?.projectName ?? 'dbt'}\``
+                    : 'Relatório de Auditoria DataAudit');
 
   const lines: string[] = [];
   lines.push(`# ${title}`);
@@ -391,6 +399,32 @@ export function exportAuditReportToMarkdown(input: AuditReportExportInput): stri
     lines.push('');
   }
 
+  if (dbtAudit) {
+    lines.push('## 11. Auditoria de Projeto dbt');
+    lines.push('');
+    if (dbtProject) {
+      lines.push(
+        `- **Projeto:** \`${dbtProject.projectName}\` · **Modelos:** ${dbtProject.stats.totalModels} · **Sources:** ${dbtProject.stats.totalSources} · **Snapshots:** ${dbtProject.stats.totalSnapshots} · **Documentados:** ${dbtProject.stats.documentedModels}/${dbtProject.stats.totalModels}`
+      );
+    }
+    lines.push(
+      `- **Score do Projeto dbt:** **${dbtAudit.score}/100** (${dbtAudit.counts.fail} crítico(s) · ${dbtAudit.counts.warn} alerta(s) · ${dbtAudit.counts.info} informativo(s))`
+    );
+    lines.push('');
+    if (dbtAudit.findings.length === 0) {
+      lines.push('- Nenhum achado detectado pelas 8 regras de auditoria de projeto dbt.');
+    } else {
+      lines.push('| Severidade | Regra | Diagnóstico | Recomendação |');
+      lines.push('|---|---|---|---|');
+      for (const f of dbtAudit.findings) {
+        lines.push(
+          `| **${f.severity.toUpperCase()}** | \`${f.ruleId}\` | ${f.title} | ${f.recommendation} |`
+        );
+      }
+    }
+    lines.push('');
+  }
+
   return lines.join('\n');
 }
 
@@ -410,6 +444,8 @@ export function exportAuditReportToJson(input: AuditReportExportInput): string {
     scd2Report,
     schemaModel,
     schemaModelLint,
+    dbtProject,
+    dbtAudit,
     options,
   } = input;
   const redact = options.redactRowSamples;
@@ -505,6 +541,8 @@ export function exportAuditReportToJson(input: AuditReportExportInput): string {
       scd2Report: sanitizedScd2,
       schemaModel,
       schemaModelLint,
+      dbtProject,
+      dbtAudit,
     },
     null,
     2

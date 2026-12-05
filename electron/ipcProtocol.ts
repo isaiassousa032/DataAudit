@@ -7,6 +7,7 @@ import type {
   RuntimeLimitsConfig,
   TableSchemaInfo,
 } from '@/core/engine/types';
+import type { DbtProjectScanResult } from '@/core/types/dbtProject';
 
 export type WorkerCommand =
   | {
@@ -114,6 +115,8 @@ export interface ElectronDataAuditBridge {
 
   /** Utilitários nativos de sistema de arquivos (sem expor Node fs ao renderer) */
   pickFiles(options?: PickFilesOptions): Promise<string[]>;
+  pickDirectory(title?: string): Promise<string | null>;
+  scanDbtProjectFolder(dirPath: string): Promise<DbtProjectScanResult>;
   getPathForFile(file: File): string;
   saveTextFile(options: SaveTextFileOptions): Promise<{ saved: boolean; filePath?: string }>;
 }

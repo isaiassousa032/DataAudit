@@ -3,6 +3,7 @@ import { AppShell } from '@/app/layout/AppShell';
 import { WORKSPACE_NAV_ITEMS } from '@/app/layout/navigation';
 import { useAuditStore } from '@/app/store/useAuditStore';
 import { DiffReconciliationWorkspace } from '@/features/diff-reconciliation';
+import { DbtProjectWorkspace } from '@/features/dbt-project';
 import { DqContractsWorkspace } from '@/features/dq-contracts';
 import { JoinAuditWorkspace } from '@/features/join-audit';
 import { SchemaModelerWorkspace } from '@/features/schema-modeler';
@@ -74,9 +75,18 @@ export function App() {
         return;
       }
 
-      // Alt+1..6 (ignora AltGr em teclados ABNT2 onde ctrlKey=true && altKey=true)
+      if (mod && e.shiftKey && !e.altKey && key === 'd') {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveView('dbt');
+        return;
+      }
+
+      // Alt+1..9 (ignora AltGr em teclados ABNT2 onde ctrlKey=true && altKey=true)
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
-        const navMatch = WORKSPACE_NAV_ITEMS.find((item) => item.altDigit === e.key);
+        const navMatch = WORKSPACE_NAV_ITEMS.find(
+          (item) => item.altDigit && item.altDigit === e.key
+        );
         if (navMatch) {
           e.preventDefault();
           setActiveView(navMatch.id);
@@ -98,6 +108,7 @@ export function App() {
       {activeView === 'diff' && <DiffReconciliationWorkspace />}
       {activeView === 'temporal' && <TemporalScd2Workspace />}
       {activeView === 'modeler' && <SchemaModelerWorkspace />}
+      {activeView === 'dbt' && <DbtProjectWorkspace />}
       {activeView === 'settings' && <SettingsWorkspace />}
     </AppShell>
   );

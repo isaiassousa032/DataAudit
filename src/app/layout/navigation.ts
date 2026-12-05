@@ -84,6 +84,15 @@ export const WORKSPACE_NAV_ITEMS: WorkspaceNavMeta[] = [
     group: 'workspace',
   },
   {
+    id: 'dbt',
+    label: 'Projetos dbt',
+    shortLabel: 'Projetos dbt',
+    description: 'Leitor local de projetos dbt: DAG, lineage upstream/downstream e 8 regras',
+    shortcut: 'Ctrl+Shift+D',
+    altDigit: '',
+    group: 'workspace',
+  },
+  {
     id: 'settings',
     label: 'Motor & Privacidade',
     shortLabel: 'Configurações',

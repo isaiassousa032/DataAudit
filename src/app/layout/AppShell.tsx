@@ -5,6 +5,7 @@ import {
   CalendarClock,
   ChevronRight,
   FileCheck2,
+  FolderGit2,
   GitCompareArrows,
   GitMerge,
   HardDrive,
@@ -41,6 +42,7 @@ const VIEW_ICONS: Record<ActiveWorkspaceView, ReactNode> = {
   diff: <GitCompareArrows className="w-4 h-4 shrink-0" />,
   temporal: <CalendarClock className="w-4 h-4 shrink-0" />,
   modeler: <Network className="w-4 h-4 shrink-0" />,
+  dbt: <FolderGit2 className="w-4 h-4 shrink-0" />,
   settings: <Sliders className="w-4 h-4 shrink-0" />,
 };
 
@@ -100,7 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             : `${item.description} (${item.shortcut})`
         }
         className={`group relative w-full flex items-center ${
-          sidebarCollapsed ? 'justify-center px-0 py-2' : 'justify-between gap-2 px-2.5 py-2'
+          sidebarCollapsed ? 'justify-center px-0 py-1.5' : 'justify-between gap-2 px-2.5 py-1.5'
         } rounded-lg text-xs transition-all duration-150 cursor-pointer border ${
           isActive
             ? 'bg-elevated text-ink-primary font-medium border-border-subtle shadow-[var(--da-shadow-card)]'

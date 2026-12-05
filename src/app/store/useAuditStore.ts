@@ -26,6 +26,7 @@ export type ActiveWorkspaceView =
   | 'diff'
   | 'temporal'
   | 'modeler'
+  | 'dbt'
   | 'settings';
 
 interface AuditAppState {

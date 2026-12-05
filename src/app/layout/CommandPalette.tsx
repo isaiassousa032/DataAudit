@@ -4,6 +4,7 @@ import {
   CalendarClock,
   CornerDownLeft,
   FileCheck2,
+  FolderGit2,
   GitCompareArrows,
   GitMerge,
   HardDrive,
@@ -44,6 +45,7 @@ const VIEW_ICONS: Record<ActiveWorkspaceView, ReactNode> = {
   diff: <GitCompareArrows className="w-4 h-4" />,
   temporal: <CalendarClock className="w-4 h-4" />,
   modeler: <Network className="w-4 h-4" />,
+  dbt: <FolderGit2 className="w-4 h-4" />,
   settings: <Sliders className="w-4 h-4" />,
 };
 
