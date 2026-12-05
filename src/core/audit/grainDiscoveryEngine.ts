@@ -1,4 +1,5 @@
-import { escapeSqlString, quoteSqlIdentifier, type DataEngine } from '@/core/engine';
+import type { DataEngine } from '@/core/engine/types';
+import { escapeSqlString, quoteSqlIdentifier } from '@/core/engine/valueSerializer';
 import type {
   ColumnProfile,
   DuplicateGroupSample,

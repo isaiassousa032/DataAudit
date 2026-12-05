@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataAudit v0.3.0 — Documentação Técnica &amp; Arquitetura</title>
+  <title>DataAudit v0.4.0 — Documentação Técnica &amp; Arquitetura</title>
   <style>
     :root,
     :root[data-theme="dark"] {
@@ -636,7 +636,7 @@
     <div class="topbar-left">
       <div class="brand">
         <span class="brand-title">DataAudit</span>
-        <span class="badge"><span class="dot dot-ok"></span>v0.3.0</span>
+        <span class="badge"><span class="dot dot-ok"></span>v0.4.0</span>
       </div>
 
       <nav class="doc-switcher" aria-label="Alternar documentação">
@@ -687,7 +687,7 @@
 
       <div class="toc-group">
         <div class="toc-heading">Núcleo Determinístico</div>
-        <a class="toc-link" href="#motores"><span>17 Motores &amp; Módulos v0.3</span><span class="toc-num">04</span></a>
+        <a class="toc-link" href="#motores"><span>17 Motores &amp; Camada CLI</span><span class="toc-num">04</span></a>
         <a class="toc-link" href="#regras"><span>IDs das 37 Regras</span><span class="toc-num">05</span></a>
         <a class="toc-link" href="#exportadores"><span>Exportadores, Cofre &amp; IA</span><span class="toc-num">06</span></a>
       </div>
@@ -710,14 +710,14 @@
       <!-- Hero -->
       <div class="hero" id="visao-geral">
         <div class="hero-eyebrow">
-          <span class="badge"><span class="dot dot-ok"></span>Release v0.3.0</span>
-          <span class="badge"><span class="dot dot-info"></span>Electron 35 + @duckdb/node-api v1.4.5</span>
+          <span class="badge"><span class="dot dot-ok"></span>Release v0.4.0</span>
+          <span class="badge"><span class="dot dot-info"></span>Electron 35 + @duckdb/node-api v1.4.5 + CLI</span>
           <span class="badge"><span class="dot dot-violet"></span>Web Fallback DuckDB-Wasm v1.4.3</span>
           <span class="badge badge-muted">Referência Técnica</span>
         </div>
         <h1>Documentação Técnica &amp; Arquitetura</h1>
         <p class="lead">
-          Visão arquitetural do <strong>DataAudit v0.3.0</strong> para desenvolvedores, mantenedores e revisões de segurança: desacoplamento via <code>DataEngine</code>, isolamento em <code>utilityProcess</code>, cofre criptografado <code>electron.safeStorage</code> (Windows DPAPI), conectores externos <code>READ-ONLY</code>, Hard Privacy Firewall <code>Metadata-Only</code> para IA, catálogo dos 17 motores determinísticos e 37 regras. Para uso diário, acesse o <a href="index.html"><strong>Guia de Uso</strong></a>.
+          Visão arquitetural do <strong>DataAudit v0.4.0</strong> para desenvolvedores, mantenedores e revisões de segurança: desacoplamento via <code>DataEngine</code> (Electron Desktop, <strong>DataAudit CLI <code>node-native</code></strong> e Web Fallback), isolamento em <code>utilityProcess</code>, cofre criptografado <code>electron.safeStorage</code> (Windows DPAPI), conectores externos <code>READ-ONLY</code>, Hard Privacy Firewall <code>Metadata-Only</code> para IA, catálogo dos 17 motores determinísticos e 37 regras. Para uso diário, acesse o <a href="index.html"><strong>Guia de Uso</strong></a>.
         </p>
 
         <div class="kpi-grid">
@@ -738,8 +738,8 @@
           </div>
           <div class="kpi-card">
             <div class="kpi-label">Suíte Vitest</div>
-            <div class="kpi-value">55/55</div>
-            <div class="kpi-sub">14 suites · DuckDB nativo + mocks</div>
+            <div class="kpi-value">73/73</div>
+            <div class="kpi-sub">17 suites · DuckDB nativo + CLI E2E</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">Pacote Desktop</div>
@@ -1122,9 +1122,10 @@ npm install --legacy-peer-deps
 npm run dev:desktop
 npm run dev:web
 
-# Fixtures multi-formato, typecheck (app + electron) e Vitest (14 arquivos · 55 testes)
+# Fixtures multi-formato, typecheck (app + electron + cli), build CLI e Vitest (17 arquivos · 73 testes)
 npm run generate:fixtures
 npm run typecheck
+npm run build:cli
 npm test
 
 # Builds de produção e empacotamento Windows (NSIS + Portable + SHA256SUMS)
@@ -1135,7 +1136,7 @@ npm run dist:win            # Instalador NSIS + Portable .exe em release/
 npm run checksums:release</code></pre>
         </div>
 
-        <h3>Mapa da Suíte Vitest (<code>14/14</code> arquivos · <code>55/55</code> testes)</h3>
+        <h3>Mapa da Suíte Vitest (<code>17/17</code> arquivos · <code>73/73</code> testes)</h3>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Suite</th><th>Testes</th><th>Escopo Validado</th></tr></thead>
@@ -1154,6 +1155,9 @@ npm run checksums:release</code></pre>
               <tr class="searchable-item"><td><code>src/core/engine/__tests__/valueSerializer.test.ts</code></td><td>4</td><td>BigInt, datas, Buffers e Apache Arrow 128-bit <code>Decimal[Pe+S]</code>.</td></tr>
               <tr class="searchable-item"><td><code>src/core/engine/__tests__/xlsxRowsToSql.test.ts</code></td><td>3</td><td>Conversão segura de planilhas ExcelJS para SQL DuckDB.</td></tr>
               <tr class="searchable-item"><td><code>src/core/storage/__tests__/preferencesAndHistory.test.ts</code></td><td>3</td><td>Preferências persistidas e histórico Dexie.js.</td></tr>
+              <tr class="searchable-item"><td><code>cli/__tests__/cliParserAndExitCodes.test.ts</code></td><td>5</td><td>Parser zero-deps (<code>parseArgs</code>), validação de flags, matriz de exit codes e sintaxe <code>arquivo::subalvo</code>.</td></tr>
+              <tr class="searchable-item"><td><code>cli/__tests__/contractLoaderAndResolver.test.ts</code></td><td>3</td><td><code>NodeDataEngine</code> (timeout <code>interrupt()</code>), <code>sourceResolver</code> multi-formato e contratos YAML/<code>dbt schema.yml</code>.</td></tr>
+              <tr class="searchable-item"><td><code>cli/__tests__/cliEndToEnd.test.ts</code></td><td>10</td><td>Execução real de <code>dist-cli/dataaudit.cjs</code> nos 7 comandos, prova 0-leak <code>Metadata-Only</code> e exit codes <code>0/1/2/3</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1202,11 +1206,23 @@ npm run checksums:release</code></pre>
               <li><strong>3C:</strong> Assistente IA <em>Strict Privacy</em> (Hard Firewall <code>Metadata-Only</code>, Payload Inspector, Ollama + Gemini/OpenAI/Anthropic).</li>
             </ul>
           </div>
+
+          <div class="milestone">
+            <div class="milestone-top">
+              <span class="milestone-ver">v0.4.0 — Fase 4 (CLI)</span>
+              <span class="badge"><span class="dot dot-ok"></span>Entregue</span>
+            </div>
+            <ul class="card-list">
+              <li><strong>Runtime <code>node-native</code>:</strong> <code>NodeDataEngine</code> + <code>NativeDuckDBCore</code> (timeout <code>interrupt()</code>, spill isolado, lazy <code>exceljs</code>) e <code>dbtFolderScanner.ts</code> compartilhado.</li>
+              <li><strong>7 Comandos (<code>dist-cli/dataaudit.cjs</code>):</strong> <code>xray</code>, <code>diff</code>, <code>dbt</code>, <code>temporal</code>, <code>scd2</code>, <code>check</code> (YAML/JSON + <code>dbt schema.yml</code>) e <code>lint</code> (+ <code>--join-audit</code>).</li>
+              <li><strong>CI/CD &amp; Privacidade:</strong> <code>Metadata-Only</code> por padrão no terminal, <code>--json</code> e <code>--md</code>, exit codes <code>0/1/2/3/130</code> e smoke tests no GitHub Actions.</li>
+            </ul>
+          </div>
         </div>
       </section>
 
       <footer>
-        <span>DataAudit <strong>v0.3.0</strong> · Documentação Técnica &amp; Arquitetura Offline</span>
+        <span>DataAudit <strong>v0.4.0</strong> · Documentação Técnica &amp; Arquitetura Offline</span>
         <span>
           <a href="index.html">← Voltar para o Guia de Uso</a>
           ·

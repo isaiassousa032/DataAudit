@@ -1,4 +1,4 @@
-import type { TableSchemaInfo } from '@/core/engine';
+import type { TableSchemaInfo } from '@/core/engine/types';
 import type {
   ModelColumn,
   ModelRelationship,

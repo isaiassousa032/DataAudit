@@ -2,11 +2,16 @@
 
 Ferramenta **Desktop local-first** (com **Fallback Web opcional** via interface `DataEngine` desacoplada) para **auditoria, diagnóstico e validação determinística de dados reais** sobre **DuckDB** — sem enviar nenhum dado corporativo para servidores externos.
 
-> **Documentação offline em HTML:** [Guia de Uso (`docs/index.html`)](./docs/index.html) · [Documentação Técnica & Arquitetura (`docs/architecture.html`)](./docs/architecture.html) · [Planejamento & Roadmap (`docs/PLANNING.md`)](./docs/PLANNING.md)
+> **Documentação offline & guias:** [Guia de Uso (`docs/index.html`)](./docs/index.html) · [Documentação Técnica & Arquitetura (`docs/architecture.html`)](./docs/architecture.html) · [Guia da CLI (`cli/README.md`)](./cli/README.md) · [Planejamento & Roadmap (`docs/PLANNING.md`)](./docs/PLANNING.md)
 
 ---
 
-## Principais Recursos (v0.3.0 — Audit Core, Pipelines, dbt, Conectores & IA Strict Privacy)
+## Principais Recursos (v0.4.0 — Desktop, CLI para Scripts/CI, Pipelines, dbt, Conectores & IA Strict Privacy)
+
+- **DataAudit CLI (`v0.4.0` — Scripts, Pre-commit & CI/CD):**
+  - Reaproveita diretamente os motores de `src/core/audit/*`, os exportadores LGPD-safe (`src/core/exporters/*`) e `NativeDuckDBCore` sem duplicar regras.
+  - Comandos prontos para terminal e automação: `xray`, `diff`, `dbt` (estático sem DuckDB), `temporal`, `scd2`, `check` (YAML/JSON nativo, `dbt schema.yml`, `--auto` ou regras inline) e `lint` (SQL Linter + `--join-audit` runtime).
+  - Suporte nativo a `.parquet`/globs, `.csv`/`.tsv`, `.json`/`.jsonl`, `.xlsx::aba` e `.duckdb::tabela`, saída formatada no terminal ou `--json`/`--md`/`--out` em modo **Metadata-Only (LGPD Safe)** por padrão (opt-in `--include-samples`) e exit codes determinísticos (`0` pass, `1` audit fail, `2` uso/config, `3` runtime/timeout, `130` `SIGINT`).
 
 - **Interface Precision Studio (Dark & Light Mode):**
   - Alternância instantânea entre tema Escuro e Claro sincronizada com o Monaco Editor e os grafos React Flow, barra lateral recolhível (`Ctrl+B`), Command Palette global (`Ctrl+K`), barra de status IDE, Drawer acoplável de IA (`Ctrl+Shift+A`) e atalhos `Alt+1..9` / `Ctrl+,`.
@@ -72,7 +77,7 @@ Acesse a aba **[Releases](https://github.com/isaiassousa032/DataAudit/releases)*
 3. **Web Fallback (`DataAudit-WebFallback-x.y.z.zip`):** pasta estática pronta para servir localmente ou em intranet (`npx serve` / `vite preview`).
 4. **Integridade (`SHA256SUMS.txt`):** confira o hash antes de executar no PowerShell:
    ```powershell
-   Get-FileHash .\DataAudit-Portable-0.3.0-x64.exe -Algorithm SHA256
+   Get-FileHash .\DataAudit-Portable-0.4.0-x64.exe -Algorithm SHA256
    ```
 
 > **Nota transparente sobre o Windows SmartScreen:** por ser um projeto open-source distribuído sem certificado comercial EV Code Signing, o Windows Defender SmartScreen pode mostrar o alerta *"O Windows protegeu o computador"* na primeira execução. Clique em **Mais informações → Executar assim mesmo** (ou valide o hash em `SHA256SUMS.txt` ou utilize a versão **Web Fallback**).
@@ -81,7 +86,7 @@ Acesse a aba **[Releases](https://github.com/isaiassousa032/DataAudit/releases)*
 
 ## Política de Privacidade
 
-Na v0.3.0, o DataAudit preserva a postura **Local-First & Strict Privacy**:
+Na v0.4.0, o DataAudit preserva a postura **Local-First & Strict Privacy** no Desktop, na CLI e no Fallback Web:
 - **Padrão de fábrica `Offline Only`:** zero telemetria, zero backend próprio, zero upload automático de arquivos.
 - **Assistente IA opcional (`Ollama Local` ou `Cloud BYOK Metadata-Only`):** bloqueado por padrão; quando habilitado pelo usuário, passa por um **Hard Privacy Firewall** que remove linhas brutas, exemplos de strings e valores de colunas PII (auditável no **Payload Inspector JSON** antes de cada envio).
 - **Cofre Criptografado (`electron.safeStorage`):** credenciais de conectores externos e API keys de IA são criptografadas pelo SO (Windows DPAPI) e nunca são gravadas no `localStorage`.
@@ -108,7 +113,9 @@ npm run generate:fixtures
 npm run typecheck
 npm test
 
-# Builds de produção e empacotamento Windows
+# Builds de produção e empacotamento
+npm run build:cli       # Gera dist-cli/dataaudit.cjs (binário CLI "dataaudit")
+npm run cli -- --help   # Executa a CLI localmente
 npm run build:web       # Gera dist-web/ (Web Fallback)
 npm run build:electron  # Gera dist-electron/ + dist-renderer/
 npm run dist:win:dir    # Smoke build desempacotado em release/win-unpacked/
@@ -116,8 +123,30 @@ npm run dist:win        # Gera instalador NSIS + Portable .exe em release/
 npm run checksums:release
 ```
 
+### Exemplos rápidos da CLI (`dataaudit`)
+
+```bash
+# Raio-X automático (Metadata-Only por padrão, gate de PII e score mínimo)
+npx dataaudit xray dirty_orders.parquet --fail-on-pii --min-score 80
+npx dataaudit xray warehouse.duckdb::fct_sales --json --out xray.json
+
+# Schema Drift + Batch Diff por chave
+npx dataaudit diff orders_v1.parquet orders_v2.parquet --key order_id
+
+# Auditoria estática de projeto dbt (sem Python/dbt-core)
+npx dataaudit dbt ./analytics_dbt --min-score 85 --md --out dbt-audit.md
+
+# Completude Temporal & Integridade SCD Tipo 2
+npx dataaudit temporal daily_revenue.parquet --date-col event_date --group-by store_uf
+npx dataaudit scd2 dim_customers_scd2.parquet --key customer_id --valid-from valid_from --valid-to valid_to
+
+# Contratos de Data Quality (YAML/JSON, dbt schema.yml ou flags inline) e SQL Linter
+npx dataaudit check orders.parquet --contract contracts/orders.dq.yml
+npx dataaudit lint query.sql --source orders=orders.parquet --join-audit
+```
+
 ### Publicando uma nova Release no GitHub
-O workflow [`.github/workflows/release.yml`](./.github/workflows/release.yml) gera, testa (`DataAudit.exe --smoke-test`), calcula `SHA256SUMS.txt` e publica automaticamente os binários Windows + Web Fallback ao enviar uma tag `v*` (ex.: `git tag v0.3.0 && git push origin v0.3.0`) ou via execução manual em **Actions → Release → Run workflow**.
+O workflow [`.github/workflows/release.yml`](./.github/workflows/release.yml) gera, testa (`DataAudit.exe --smoke-test`), calcula `SHA256SUMS.txt` e publica automaticamente os binários Windows + Web Fallback ao enviar uma tag `v*` (ex.: `git tag v0.4.0 && git push origin v0.4.0`) ou via execução manual em **Actions → Release → Run workflow**.
 
 ---
 
@@ -126,3 +155,4 @@ O workflow [`.github/workflows/release.yml`](./.github/workflows/release.yml) ge
 - **`v0.1.0` — Audit Core & Precision Studio:** Ingestão multi-formato, SQL Workbench, Raio-X, JOINs/SQL Linter, Contratos DQ + dbt, empacotamento Windows + Web Fallback.
 - **`v0.2.0` — Pipelines, Temporal & ER/Star:** Schema Drift, Batch Diff (`EXCEPT ALL`/Chave), Reconciliação Bronze→Silver→Gold, Completude Temporal, SCD Tipo 2 e Modelagem ER/Star (`@xyflow/react`).
 - **`v0.3.0` — Projetos dbt, Conectores READ-ONLY & IA Strict Privacy:** Leitor de pastas `dbt` locais (DAG + 8 regras), conectores externos `READ-ONLY` com cofre `safeStorage` (Tier 1 DuckDB + SQL Server/BigQuery/Snowflake) e Assistente IA `Metadata-Only` (Ollama Local + Gemini/OpenAI/Anthropic) com Payload Inspector.
+- **`v0.4.0` — DataAudit CLI para Scripts & CI/CD:** CLI nativa sobre `NativeDuckDBCore` e `src/core/audit/*` (`xray`, `diff`, `dbt`, `temporal`, `scd2`, `check`, `lint`), suporte `.duckdb::tabela`/`.xlsx::aba`, saída terminal + `--json`/`--md` (`Metadata-Only` por padrão) e exit codes para CI/CD.

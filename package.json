@@ -1,12 +1,15 @@
 {
   "name": "dataaudit",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
-  "description": "Ferramenta Desktop local-first (com fallback Web opcional) para auditoria e validação determinística de dados reais sobre DuckDB.",
+  "description": "Ferramenta Desktop local-first, CLI para scripts/CI e Fallback Web opcional para auditoria determinística de dados reais sobre DuckDB.",
   "author": "Isaias Sousa",
   "license": "MIT",
   "main": "dist-electron/main.cjs",
+  "bin": {
+    "dataaudit": "dist-cli/dataaudit.cjs"
+  },
   "scripts": {
     "postinstall": "node scripts/copy-duckdb-assets.mjs",
     "sync:duckdb": "node scripts/copy-duckdb-assets.mjs",
@@ -15,8 +18,10 @@
     "checksums:release": "node scripts/generate-checksums.mjs",
     "dev:web": "vite --port 5185 --strictPort",
     "build:electron:main": "node scripts/build-electron.mjs",
+    "build:cli": "node scripts/build-cli.mjs",
+    "cli": "node dist-cli/dataaudit.cjs",
     "dev:desktop": "node scripts/build-electron.mjs && concurrently -k -n vite,electron -c cyan,magenta \"vite --port 5185 --strictPort\" \"wait-on http://127.0.0.1:5185 && electron . --dev\"",
-    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.electron.json --noEmit && tsc -p tsconfig.cli.json --noEmit",
     "build:web": "node scripts/copy-duckdb-assets.mjs && tsc -p tsconfig.app.json --noEmit && vite build --mode web",
     "build:renderer": "tsc -p tsconfig.app.json --noEmit && vite build --mode desktop",
     "build:electron": "npm run build:electron:main && npm run build:renderer",

@@ -1,6 +1,6 @@
-# DataAudit — Plano de Arquitetura Técnica & Roadmap (`v0.1` → `v0.2` → `v0.3`)
+# DataAudit — Plano de Arquitetura Técnica & Roadmap (`v0.1` → `v0.2` → `v0.3` → `v0.4`)
 
-> **Status:** `v0.1.0` (MVP Audit Core + Precision Studio UI), **Fase 2 (`v0.2.0` — Diff/Reconciliação, Temporal/SCD2 e Modelagem ER/Star)** e **Fase 3 (`v0.3.0` — Projetos dbt Locais, Conectores Externos `READ-ONLY` e Assistente IA Strict Privacy)** implementados.  
+> **Status:** `v0.1.0` (MVP Audit Core + Precision Studio UI), **Fase 2 (`v0.2.0` — Diff/Reconciliação, Temporal/SCD2 e Modelagem ER/Star)**, **Fase 3 (`v0.3.0` — Projetos dbt Locais, Conectores Externos `READ-ONLY` e Assistente IA Strict Privacy)** e **Fase 4 (`v0.4.0` — DataAudit CLI para Scripts & CI/CD)** implementados.  
 > **Documento de referência oficial** do repositório `DataAudit` (`github.com/isaiassousa032/DataAudit`).  
 > **Inspiração & Reuso:** Motores determinísticos adaptados e desacoplados do DataDojo, sem acoplamento de repositório nem gabaritos educacionais.
 
@@ -125,3 +125,8 @@ flowchart TD
 - **Fase 3A (`Projetos dbt Locais`):** `dbtProjectParser.ts`, `dbtProjectAuditor.ts` (8 regras + reuso do SQL Linter + gerador de `schema.yml`), leitura local via `dialog:pickDirectory` / `webkitdirectory`, grafo DAG interativo com `@xyflow/react` + destaque upstream/downstream (`Alt+9`).
 - **Fase 3B (`Conectores Externos READ-ONLY & Cofre`):** `electron/credentialStore.ts` (`electron.safeStorage` Windows DPAPI), `readOnlySqlGuard.ts`, `connectorSqlBuilders.ts`, Tier 1 DuckDB nativo (`sqlite`, `postgres`, `mysql`, `s3`, `gcs`, `https_url`) e Tier 2 (`mssql` via `tedious`, `bigquery` REST v2 + JWT RS256, `snowflake` SQL REST v2) na sub-aba Conectores de `Fontes & Ingestão` (`Alt+1`).
 - **Fase 3C (`Assistente IA Strict Privacy`):** `privacyFirewall.ts` (Hard Firewall `Metadata-Only` com 0 linhas brutas/PII), `aiProviders.ts` (Ollama Local loopback-only + Google Gemini + OpenRouter + OpenAI/Compatível + Anthropic Claude), proxy seguro IPC em `electron/main.ts` com chaves no `safeStorage`, Drawer acoplável à direita (`Ctrl+Shift+A`) com **Payload Inspector JSON**, renderizador **Markdown** seguro (`MarkdownMessage.tsx`) e seletor de 3 modos em `Motor & Privacidade` (`Ctrl+,`).
+
+### Fase 4 — DataAudit CLI para Scripts & CI/CD (`v0.4.0`) — Concluída
+- **Zero Duplicação de Lógica:** Reaproveita diretamente os 17 motores em `src/core/audit/*`, os exportadores LGPD-safe (`auditReportExporter.ts`, `dbtSchemaYamlExporter.ts`), `NativeDuckDBCore` (via `cli/runtime/nodeDataEngine.ts` com runtime `'node-native'`, timeout com `conn.interrupt()`, temp spill isolado e `SIGINT`) e o scanner dbt compartilhado (`electron/dbtFolderScanner.ts`).
+- **Comandos (`dist-cli/dataaudit.cjs` via `bin: dataaudit`):** `xray`, `diff`, `dbt` (sem boot DuckDB), `temporal`, `scd2`, `check` (YAML/JSON validado por `AuditDqRuleSchema`, leitura direta de `dbt schema.yml`, `--auto` e flags inline) e `lint` (estático ou runtime com `--source` e `--join-audit`).
+- **Privacidade & CI/CD:** Saída formatada no terminal + `--json` / `--md` / `--out` em modo **Metadata-Only (LGPD Safe)** por padrão (opt-in via `--include-samples`), separação estrita `stdout`/`stderr` para pipes e contrato de exit codes (`0` aprovado, `1` falha de qualidade, `2` uso/configuração, `3` runtime/timeout, `130` `SIGINT`).

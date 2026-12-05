@@ -1,4 +1,5 @@
-import { quoteSqlIdentifier, sanitizeTableAlias, type DataEngine } from '@/core/engine';
+import type { DataEngine } from '@/core/engine/types';
+import { quoteSqlIdentifier, sanitizeTableAlias } from '@/core/engine/valueSerializer';
 import type {
   ColumnProfile,
   LgpdCategory,

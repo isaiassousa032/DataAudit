@@ -15,6 +15,15 @@ import type {
   TemporalCompletenessReport,
 } from '@/core/types';
 
+export interface AuditCliMeta {
+  command: string;
+  status: 'pass' | 'warn' | 'fail';
+  exitCode: number;
+  failOn: 'fail' | 'warn' | 'never';
+  executionTimeMs?: number;
+  gateReasons?: string[];
+}
+
 export interface AuditReportExportInput {
   tableReport?: TableAuditReport;
   dqSummary?: DqContractExecutionSummary;
@@ -29,6 +38,7 @@ export interface AuditReportExportInput {
   schemaModelLint?: SchemaModelLintReport;
   dbtProject?: DbtProjectGraph;
   dbtAudit?: DbtProjectAuditReport;
+  cliMeta?: AuditCliMeta;
   options: AuditExportOptions;
 }
 
@@ -115,7 +125,12 @@ export function exportAuditReportToMarkdown(input: AuditReportExportInput): stri
     if (tableReport.degenerateColumns.length > 0) {
       lines.push('### Colunas Degeneradas');
       for (const deg of tableReport.degenerateColumns) {
-        lines.push(`- **[${deg.severity.toUpperCase()}] \`${deg.columnName}\`** (${deg.kind}): ${deg.detail}`);
+        const isPiiCol = piiColNames.has(deg.columnName.toLowerCase());
+        const safeDetail =
+          redact && isPiiCol && deg.dominantValue
+            ? deg.detail.replaceAll(deg.dominantValue, '[REDACTED_PII]')
+            : deg.detail;
+        lines.push(`- **[${deg.severity.toUpperCase()}] \`${deg.columnName}\`** (${deg.kind}): ${safeDetail}`);
       }
       lines.push('');
     }
@@ -446,9 +461,14 @@ export function exportAuditReportToJson(input: AuditReportExportInput): string {
     schemaModelLint,
     dbtProject,
     dbtAudit,
+    cliMeta,
     options,
   } = input;
   const redact = options.redactRowSamples;
+
+  const piiColNames = new Set(
+    (tableReport?.piiScan.findings ?? []).map((p) => p.columnName.toLowerCase())
+  );
 
   const sanitizedTableReport = tableReport
     ? {
@@ -457,9 +477,7 @@ export function exportAuditReportToJson(input: AuditReportExportInput): string {
           ...tableReport.profiling,
           sampleRows: redact ? [] : tableReport.profiling.sampleRows,
           columns: tableReport.profiling.columns.map((c) => {
-            const isPii = tableReport.piiScan.findings.some(
-              (p) => p.columnName.toLowerCase() === c.columnName.toLowerCase()
-            );
+            const isPii = piiColNames.has(c.columnName.toLowerCase());
             if (!redact || !isPii) return c;
             return {
               ...c,
@@ -468,6 +486,30 @@ export function exportAuditReportToJson(input: AuditReportExportInput): string {
             };
           }),
         },
+        degenerateColumns: tableReport.degenerateColumns.map((deg) => {
+          const isPii = piiColNames.has(deg.columnName.toLowerCase());
+          if (!redact || !isPii) return deg;
+          return {
+            ...deg,
+            dominantValue: deg.dominantValue ? '[REDACTED_PII]' : null,
+            detail: deg.dominantValue
+              ? deg.detail.replaceAll(deg.dominantValue, '[REDACTED_PII]')
+              : deg.detail,
+          };
+        }),
+        highlights: tableReport.highlights.map((h) => {
+          if (!redact || !h.targetColumn) return h;
+          const isPii = piiColNames.has(h.targetColumn.toLowerCase());
+          if (!isPii) return h;
+          const deg = tableReport.degenerateColumns.find(
+            (d) => d.columnName.toLowerCase() === h.targetColumn?.toLowerCase()
+          );
+          if (!deg?.dominantValue) return h;
+          return {
+            ...h,
+            detail: h.detail.replaceAll(deg.dominantValue, '[REDACTED_PII]'),
+          };
+        }),
         stringHygiene: tableReport.stringHygiene.map((h) => ({
           ...h,
           examples: redact ? [] : h.examples,
@@ -527,9 +569,10 @@ export function exportAuditReportToJson(input: AuditReportExportInput): string {
 
   return JSON.stringify(
     {
-      generator: 'DataAudit v0.2',
+      generator: 'DataAudit v0.4.0',
       generatedAt: new Date().toISOString(),
       privacyMode: redact ? 'metadata_only_redacted' : 'full_with_samples',
+      ...(cliMeta ? { cli: cliMeta } : {}),
       tableReport: sanitizedTableReport,
       dqSummary: sanitizedDqSummary,
       joinAnalysis: sanitizedJoin,

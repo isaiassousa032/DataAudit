@@ -1,4 +1,4 @@
-export type EngineRuntimeKind = 'electron-native' | 'web-wasm';
+export type EngineRuntimeKind = 'electron-native' | 'web-wasm' | 'node-native';
 
 export type DataEngineStatus =
   | 'idle'

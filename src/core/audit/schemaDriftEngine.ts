@@ -1,4 +1,4 @@
-import { type DataEngine } from '@/core/engine';
+import type { DataEngine } from '@/core/engine/types';
 import type {
   ColumnSchemaDriftItem,
   SchemaDriftKind,

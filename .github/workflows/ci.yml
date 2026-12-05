@@ -27,11 +27,23 @@ jobs:
       - name: Generate audit test fixtures
         run: npm run generate:fixtures
 
-      - name: Typecheck (App + Electron)
+      - name: Typecheck (App + Electron + CLI)
         run: npm run typecheck
 
-      - name: Run Vitest suite (real @duckdb/node-api)
+      - name: Build CLI bundle (dist-cli/dataaudit.cjs)
+        run: npm run build:cli
+
+      - name: Run Vitest suite (real @duckdb/node-api + CLI E2E)
         run: npm test
+
+      - name: Smoke test CLI commands (exit codes & JSON pipe)
+        shell: pwsh
+        run: |
+          node dist-cli/dataaudit.cjs --version
+          $clean = node dist-cli/dataaudit.cjs xray tests/fixtures/generated/clean_orders.parquet --json | ConvertFrom-Json
+          if ($clean.cli.exitCode -ne 0 -or $clean.privacyMode -ne 'metadata_only_redacted') {
+            throw "Unexpected CLI smoke test payload."
+          }
 
       - name: Build Web Fallback (dist-web)
         run: npm run build:web

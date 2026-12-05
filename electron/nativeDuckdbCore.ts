@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DuckDBInstance, type DuckDBConnection } from '@duckdb/node-api';
-import ExcelJS from 'exceljs';
 import type {
   DataEngineSnapshot,
+  EngineRuntimeKind,
   ExecuteQueryOptions,
   IngestSourceRequest,
   QueryColumn,
@@ -73,15 +73,20 @@ export class NativeDuckDBCore {
   private respawnCount = 0;
   private lastError: string | null = null;
   private status: DataEngineSnapshot['status'] = 'idle';
+  private runtimeKind: EngineRuntimeKind = 'electron-native';
 
   async initialize(options?: {
     tempDirectory?: string;
     limits?: RuntimeLimitsConfig;
+    runtime?: EngineRuntimeKind;
   }): Promise<DataEngineSnapshot> {
     if (this.instance && this.conn) {
       return this.getSnapshot();
     }
 
+    if (options?.runtime) {
+      this.runtimeKind = options.runtime;
+    }
     this.status = 'initializing';
     this.lastError = null;
 
@@ -123,7 +128,7 @@ export class NativeDuckDBCore {
   getSnapshot(): DataEngineSnapshot {
     return {
       status: this.status,
-      runtime: 'electron-native',
+      runtime: this.runtimeKind,
       duckdbVersion: this.duckdbVersion,
       bundleKind: 'native',
       sources: Array.from(this.sources.values()).map((entry) => entry.meta),
@@ -309,6 +314,7 @@ export class NativeDuckDBCore {
   }
 
   async listXlsxSheets(source: { filePath?: string; buffer?: Uint8Array | ArrayBuffer }): Promise<string[]> {
+    const { default: ExcelJS } = await import('exceljs');
     const workbook = new ExcelJS.Workbook();
     if (source.filePath) {
       await workbook.xlsx.readFile(source.filePath);
@@ -420,6 +426,7 @@ export class NativeDuckDBCore {
     }
 
     if (format === 'xlsx') {
+      const { default: ExcelJS } = await import('exceljs');
       const workbook = new ExcelJS.Workbook();
       if (filePaths.length > 0) {
         await workbook.xlsx.readFile(filePaths[0]);

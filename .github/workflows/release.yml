@@ -53,9 +53,10 @@ jobs:
           npm run generate:icons
           npm run generate:fixtures
 
-      - name: Typecheck & Vitest (real @duckdb/node-api)
+      - name: Typecheck, Build CLI & Vitest (real @duckdb/node-api)
         run: |
           npm run typecheck
+          npm run build:cli
           npm test
 
       - name: Build Web Fallback bundle

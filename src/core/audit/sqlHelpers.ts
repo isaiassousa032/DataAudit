@@ -1,4 +1,4 @@
-import { quoteQualifiedName, quoteSqlIdentifier } from '@/core/engine';
+import { quoteQualifiedName, quoteSqlIdentifier } from '@/core/engine/valueSerializer';
 
 export const DEFAULT_LARGE_TABLE_THRESHOLD = 500_000;
 export const DEFAULT_AUDIT_SAMPLE_ROWS = 100_000;

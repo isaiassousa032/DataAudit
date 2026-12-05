@@ -1,6 +1,6 @@
 import { dump as dumpYaml } from 'js-yaml';
 import { dqRuleToSql } from '@/core/audit';
-import { sanitizeTableAlias } from '@/core/engine';
+import { sanitizeTableAlias } from '@/core/engine/valueSerializer';
 import type { AuditDqRule, TableAuditReport } from '@/core/types';
 
 export interface DbtSingularTestFile {
@@ -158,7 +158,7 @@ export function exportDqContractToDbt(params: {
     models: [modelObj],
   };
 
-  const yamlHeader = `# Gerado automaticamente pelo DataAudit (v0.1)\n# Modelo alvo: ${modelName}\n`;
+  const yamlHeader = `# Gerado automaticamente pelo DataAudit (v0.4.0)\n# Modelo alvo: ${modelName}\n`;
   const schemaYaml =
     yamlHeader +
     dumpYaml(schemaObject, {

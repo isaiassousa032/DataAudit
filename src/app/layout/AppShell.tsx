@@ -175,7 +175,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               DataAudit
             </span>
             <Badge tone="neutral" className="hidden sm:inline-flex text-[10px] py-0">
-              v0.3.0
+              v0.4.0
             </Badge>
           </button>
 

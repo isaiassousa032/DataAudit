@@ -439,7 +439,7 @@ export function SettingsWorkspace() {
         </div>
 
         <p className="text-xs text-ink-secondary">
-          Na v0.3, o DataAudit continua operando <strong>100% offline por padrão</strong>. Ao ativar
+          Na v0.4, o DataAudit continua operando <strong>100% offline por padrão</strong>. Ao ativar
           o Assistente IA, o <strong>Hard Privacy Firewall</strong> garante envio exclusivo de
           metadados (ZERO linhas brutas e redação automática de PII), com Payload Inspector visível
           antes de cada chamada.

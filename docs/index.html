@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataAudit v0.3.0 — Guia de Uso</title>
+  <title>DataAudit v0.4.0 — Guia de Uso</title>
   <style>
     :root,
     :root[data-theme="dark"] {
@@ -713,7 +713,7 @@
     <div class="topbar-left">
       <div class="brand">
         <span class="brand-title">DataAudit</span>
-        <span class="badge"><span class="dot dot-ok"></span>v0.3.0</span>
+        <span class="badge"><span class="dot dot-ok"></span>v0.4.0</span>
       </div>
 
       <nav class="doc-switcher" aria-label="Alternar documentação">
@@ -747,7 +747,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
-        Baixar v0.3.0
+        Baixar v0.4.0
       </a>
     </div>
   </header>
@@ -774,6 +774,7 @@
         <a class="toc-link" href="#projetos-dbt"><span>9. Projetos dbt Locais</span><span class="toc-shortcut">Alt+9</span></a>
         <a class="toc-link" href="#assistente-ia"><span>10. Assistente IA Strict Privacy</span><span class="toc-shortcut">Ctrl+Shift+A</span></a>
         <a class="toc-link" href="#configuracoes"><span>11. Motor &amp; Privacidade</span><span class="toc-shortcut">Ctrl+,</span></a>
+        <a class="toc-link" href="#cli"><span>12. DataAudit CLI (CI/CD)</span><span class="toc-shortcut">CLI</span></a>
       </div>
 
       <div class="toc-group">
@@ -794,8 +795,8 @@
       <div class="hero" id="inicio-rapido">
         <div class="hero-eyebrow">
           <span class="badge"><span class="dot dot-ok"></span>Offline Only por padrão · Strict Privacy</span>
-          <span class="badge"><span class="dot dot-info"></span>Windows Desktop &amp; Web Fallback</span>
-          <span class="badge badge-muted">Versão v0.3.0</span>
+          <span class="badge"><span class="dot dot-info"></span>Windows Desktop · CLI · Web Fallback</span>
+          <span class="badge badge-muted">Versão v0.4.0</span>
         </div>
         <h1>Guia de Uso do DataAudit</h1>
         <p class="lead">
@@ -822,7 +823,7 @@
               <span class="card-title">Instalador Windows</span>
               <span class="badge"><span class="dot dot-ok"></span>Setup .exe</span>
             </div>
-            <p class="card-desc"><strong>Recomendado:</strong> baixe <code>DataAudit-Setup-0.3.0-x64.exe</code>. Cria atalho na Área de Trabalho e no Menu Iniciar, lê arquivos multi-GB direto do SSD, suporta <code>.duckdb</code>, conectores externos com cofre <code>safeStorage</code> e proxy seguro de IA.</p>
+            <p class="card-desc"><strong>Recomendado:</strong> baixe <code>DataAudit-Setup-0.4.0-x64.exe</code>. Cria atalho na Área de Trabalho e no Menu Iniciar, lê arquivos multi-GB direto do SSD, suporta <code>.duckdb</code>, conectores externos com cofre <code>safeStorage</code> e proxy seguro de IA.</p>
           </div>
 
           <div class="card searchable-item">
@@ -830,7 +831,7 @@
               <span class="card-title">Versão Portátil</span>
               <span class="badge"><span class="dot dot-info"></span>Portable .exe</span>
             </div>
-            <p class="card-desc">Baixe <code>DataAudit-Portable-0.3.0-x64.exe</code>. Executável único que abre direto sem precisar instalar nada — ideal para testar rápido ou levar em pasta corporativa.</p>
+            <p class="card-desc">Baixe <code>DataAudit-Portable-0.4.0-x64.exe</code>. Executável único que abre direto sem precisar instalar nada — ideal para testar rápido ou levar em pasta corporativa.</p>
           </div>
 
           <div class="card searchable-item">
@@ -838,7 +839,7 @@
               <span class="card-title">Web Fallback (Sem .exe)</span>
               <span class="badge"><span class="dot dot-violet"></span>Web .zip</span>
             </div>
-            <p class="card-desc">Baixe <code>DataAudit-WebFallback-0.3.0.zip</code>. Roda 100% local no navegador via DuckDB-Wasm (ideal para notebooks bloqueados por TI, recomendado para arquivos até ~300 MB).</p>
+            <p class="card-desc">Baixe <code>DataAudit-WebFallback-0.4.0.zip</code>. Roda 100% local no navegador via DuckDB-Wasm (ideal para notebooks bloqueados por TI, recomendado para arquivos até ~300 MB).</p>
           </div>
         </div>
 
@@ -846,7 +847,7 @@
           <strong>Aviso do Windows SmartScreen na primeira abertura:</strong> como o DataAudit é um projeto open-source sem certificado comercial pago, o Windows pode exibir <em>"O Windows protegeu o computador"</em>. Clique em <strong>Mais informações → Executar assim mesmo</strong>. Se desejar conferir a integridade do arquivo antes de abrir, compare o hash com o <code>SHA256SUMS.txt</code> da release:
           <div class="code-block">
             <button class="copy-btn" type="button">Copiar</button>
-            <pre><code>Get-FileHash .\DataAudit-Portable-0.3.0-x64.exe -Algorithm SHA256</code></pre>
+            <pre><code>Get-FileHash .\DataAudit-Portable-0.4.0-x64.exe -Algorithm SHA256</code></pre>
           </div>
         </div>
 
@@ -1414,6 +1415,38 @@
         </div>
       </section>
 
+      <!-- 12. DataAudit CLI -->
+      <section id="cli">
+        <h2>
+          <span class="h2-left"><span class="sec-index">12</span> DataAudit CLI (Scripts &amp; CI/CD)</span>
+          <span class="badge"><span class="dot dot-ok"></span>v0.4.0 · Metadata-Only</span>
+        </h2>
+        <p>
+          A partir da <strong>v0.4.0</strong>, você pode executar exatamente os mesmos motores de auditoria do aplicativo Desktop direto no terminal, hooks de <code>pre-commit</code> ou pipelines CI/CD (<code>GitHub Actions</code>, <code>GitLab CI</code>), sem duplicar regras e mantendo <strong>Metadata-Only (LGPD Safe)</strong> ativado por padrão. Consulte a referência completa em <code>cli/README.md</code>.
+        </p>
+
+        <div class="code-block">
+          <button class="copy-btn" type="button">Copiar</button>
+          <pre><code># Gerar bundle CLI e opcionalmente instalar comando global "dataaudit"
+npm run build:cli
+npm link
+
+# Exemplos práticos (saída terminal, --json ou --md)
+dataaudit xray dirty_orders.parquet --fail-on-pii --min-score 80
+dataaudit xray warehouse.duckdb::fct_sales --json --out xray.json
+dataaudit diff orders_v1.parquet orders_v2.parquet --key order_id
+dataaudit dbt ./analytics_dbt --min-score 85 --md --out dbt-audit.md
+dataaudit temporal daily_revenue.parquet --date-col event_date --group-by store_uf
+dataaudit scd2 dim_customers_scd2.parquet --export-dbt-tests ./dbt_project
+dataaudit check orders.parquet --contract contracts/orders.dq.yml
+dataaudit lint query.sql --source orders=orders.parquet --join-audit</code></pre>
+        </div>
+
+        <div class="callout tip">
+          <strong>Exit Codes determinísticos para CI:</strong> <code>0</code> (aprovado no gate), <code>1</code> (falha de auditoria / quality gate violado), <code>2</code> (erro de uso/flags/contrato), <code>3</code> (erro de motor DuckDB ou timeout) e <code>130</code> (<code>SIGINT</code>). Use <code>--fail-on warn</code> para bloquear também em alertas ou <code>--fail-on never</code> para modo observabilidade.
+        </div>
+      </section>
+
       <!-- FAQ & Solução de Problemas -->
       <section id="faq">
         <h2>
@@ -1464,7 +1497,7 @@
       </section>
 
       <footer>
-        <span>DataAudit <strong>v0.3.0</strong> · Guia de Uso Offline</span>
+        <span>DataAudit <strong>v0.4.0</strong> · Guia de Uso Offline</span>
         <span>
           <a href="architecture.html">Documentação Técnica &amp; Arquitetura →</a>
           ·
