@@ -252,6 +252,62 @@ export class NativeDuckDBCore {
     return this.enqueue(() => this.runQueryDirect(sql, options));
   }
 
+  /**
+   * Executa um lote sequencial de instruções DDL/ATTACH/SECRET dentro da fila do motor.
+   */
+  async runStatements(statements: string[]): Promise<void> {
+    return this.enqueue(async () => {
+      const conn = this.ensureConnection();
+      for (const stmt of statements) {
+        const trimmed = stmt.trim();
+        if (!trimmed) continue;
+        await conn.run(trimmed);
+      }
+    });
+  }
+
+  async listAttachedCatalogTables(alias: string): Promise<
+    Array<{
+      schemaName: string;
+      tableName: string;
+      qualifiedName: string;
+      tableType: string;
+      estimatedRows?: number;
+    }>
+  > {
+    const cleanAlias = sanitizeTableAlias(alias);
+    const res = await this.executeQuery(
+      `SELECT schema_name, table_name AS rel_name, 'BASE TABLE' AS rel_type, estimated_size
+       FROM duckdb_tables()
+       WHERE database_name = ${escapeSqlString(cleanAlias)}
+         AND internal = false
+       UNION ALL
+       SELECT schema_name, view_name AS rel_name, 'VIEW' AS rel_type, NULL AS estimated_size
+       FROM duckdb_views()
+       WHERE database_name = ${escapeSqlString(cleanAlias)}
+         AND internal = false
+       ORDER BY 1, 2;`,
+      { maxRows: 500 }
+    );
+    return res.rows.map((r) => {
+      const schemaName = String(r.schema_name ?? 'main');
+      const tableName = String(r.rel_name ?? '');
+      return {
+        schemaName,
+        tableName,
+        qualifiedName:
+          schemaName === 'main'
+            ? `${cleanAlias}.${tableName}`
+            : `${cleanAlias}.${schemaName}.${tableName}`,
+        tableType: String(r.rel_type ?? 'BASE TABLE'),
+        estimatedRows:
+          r.estimated_size !== null && r.estimated_size !== undefined
+            ? Number(r.estimated_size)
+            : undefined,
+      };
+    });
+  }
+
   async listXlsxSheets(source: { filePath?: string; buffer?: Uint8Array | ArrayBuffer }): Promise<string[]> {
     const workbook = new ExcelJS.Workbook();
     if (source.filePath) {
@@ -498,13 +554,30 @@ export class NativeDuckDBCore {
   }
 
   async listTables(): Promise<TableSchemaInfo[]> {
+    // Identifica catálogos de rede (Postgres/MySQL) para evitar COUNT(*) pesado em rede durante listTables()
+    const remoteNetworkCatalogs = new Set<string>();
+    try {
+      const dbsRes = await this.executeQuery(
+        `SELECT database_name, type FROM duckdb_databases();`,
+        { maxRows: 100 }
+      );
+      for (const r of dbsRes.rows) {
+        const dbType = String(r.type ?? '').toLowerCase();
+        if (dbType === 'postgres' || dbType === 'mysql') {
+          remoteNetworkCatalogs.add(String(r.database_name ?? ''));
+        }
+      }
+    } catch {
+      // ignora se duckdb_databases não estiver disponível
+    }
+
     const tablesRes = await this.executeQuery(
-      `SELECT database_name AS catalog_name, schema_name, table_name AS rel_name, 'BASE TABLE' AS rel_type
+      `SELECT database_name AS catalog_name, schema_name, table_name AS rel_name, 'BASE TABLE' AS rel_type, estimated_size
        FROM duckdb_tables()
        WHERE internal = false
          AND database_name NOT IN ('system', 'temp')
        UNION ALL
-       SELECT database_name AS catalog_name, schema_name, view_name AS rel_name, 'VIEW' AS rel_type
+       SELECT database_name AS catalog_name, schema_name, view_name AS rel_name, 'VIEW' AS rel_type, NULL AS estimated_size
        FROM duckdb_views()
        WHERE internal = false
          AND database_name NOT IN ('system', 'temp')
@@ -531,15 +604,17 @@ export class NativeDuckDBCore {
         ? quoteSqlIdentifier(tableName)
         : quoteQualifiedName([catalogName, schemaName, tableName]);
 
-      let rowCount = 0;
+      let rowCount = Number(row.estimated_size ?? 0);
       let columns: TableColumnSchema[] = [];
 
       try {
-        const cntRes = await this.executeQuery(`SELECT COUNT(*) AS cnt FROM ${sqlTarget};`, {
-          maxRows: 1,
-        });
+        if (!remoteNetworkCatalogs.has(catalogName)) {
+          const cntRes = await this.executeQuery(`SELECT COUNT(*) AS cnt FROM ${sqlTarget};`, {
+            maxRows: 1,
+          });
+          rowCount = Number(cntRes.rows[0]?.cnt ?? 0);
+        }
         const descRes = await this.executeQuery(`DESCRIBE ${sqlTarget};`, { maxRows: 500 });
-        rowCount = Number(cntRes.rows[0]?.cnt ?? 0);
         columns = descRes.rows.map((colRow) => ({
           name: String(colRow.column_name ?? ''),
           type: String(colRow.column_type ?? 'UNKNOWN'),

@@ -8,6 +8,7 @@ import {
   FolderOpen,
   HardDrive,
   Play,
+  Plug,
   Sparkles,
   Trash2,
   Upload,
@@ -24,6 +25,7 @@ import {
   type SupportedSourceFormat,
 } from '@/core/engine';
 import { Badge, Button } from '@/shared/ui';
+import { ExternalConnectorsTab } from './ExternalConnectorsTab';
 
 interface PendingImportDraft {
   format: SupportedSourceFormat;
@@ -69,6 +71,7 @@ export function SourcesWorkspace() {
   const [draft, setDraft] = useState<PendingImportDraft | null>(null);
   const [globInput, setGlobInput] = useState('');
   const [globAlias, setGlobAlias] = useState('');
+  const [sourcesTab, setSourcesTab] = useState<'local' | 'connectors'>('local');
 
   const desktopBridge = getDesktopBridge();
   const isDesktop = desktopBridge !== null;
@@ -446,16 +449,51 @@ export function SourcesWorkspace() {
           >
             Tabela de Teste Rápido
           </Button>
-          <Button
-            variant="primary"
-            icon={<FolderOpen className="w-3.5 h-3.5" />}
-            onClick={() => void handleNativePick()}
-            disabled={!engineReady || ingesting}
-          >
-            Selecionar Arquivos
-          </Button>
+          {sourcesTab === 'local' && (
+            <Button
+              variant="primary"
+              icon={<FolderOpen className="w-3.5 h-3.5" />}
+              onClick={() => void handleNativePick()}
+              disabled={!engineReady || ingesting}
+            >
+              Selecionar Arquivos
+            </Button>
+          )}
         </div>
       </div>
+
+      {/* Sub-abas: Arquivos Locais vs. Conectores Externos READ-ONLY */}
+      <div className="flex items-center gap-1 border-b border-border-subtle">
+        <button
+          type="button"
+          onClick={() => setSourcesTab('local')}
+          className={`px-3 py-2 text-xs font-medium inline-flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+            sourcesTab === 'local'
+              ? 'border-ink-primary text-ink-primary'
+              : 'border-transparent text-ink-muted hover:text-ink-primary'
+          }`}
+        >
+          <HardDrive className="w-3.5 h-3.5" />
+          Arquivos Locais
+        </button>
+        <button
+          type="button"
+          onClick={() => setSourcesTab('connectors')}
+          className={`px-3 py-2 text-xs font-medium inline-flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+            sourcesTab === 'connectors'
+              ? 'border-ink-primary text-ink-primary'
+              : 'border-transparent text-ink-muted hover:text-ink-primary'
+          }`}
+        >
+          <Plug className="w-3.5 h-3.5" />
+          Conectores Externos (READ-ONLY)
+        </button>
+      </div>
+
+      {sourcesTab === 'connectors' ? (
+        <ExternalConnectorsTab />
+      ) : (
+        <>
 
       {localError && (
         <div className="p-3 rounded-lg bg-elevated border border-border-subtle text-xs text-ink-primary flex items-start gap-2">
@@ -914,6 +952,8 @@ export function SourcesWorkspace() {
             </table>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

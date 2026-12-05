@@ -8,6 +8,14 @@ import type {
   TableSchemaInfo,
 } from './types';
 import type { DbtProjectScanResult } from '@/core/types/dbtProject';
+import type {
+  ConnectorTestResult,
+  ExternalConnectorProfile,
+  ImportRemoteTableRequest,
+  ImportRemoteTableResult,
+  RemoteTableItem,
+  SaveConnectorProfileInput,
+} from '@/core/types/connectors';
 
 export interface NativeDialogFilter {
   name: string;
@@ -47,6 +55,13 @@ export interface DataAuditDesktopBridge {
   scanDbtProjectFolder(dirPath: string): Promise<DbtProjectScanResult>;
   getPathForFile(file: File): string;
   saveTextFile(options: SaveTextFileOptions): Promise<{ saved: boolean; filePath?: string }>;
+
+  listConnectorProfiles(): Promise<ExternalConnectorProfile[]>;
+  saveConnectorProfile(input: SaveConnectorProfileInput): Promise<ExternalConnectorProfile>;
+  deleteConnectorProfile(id: string): Promise<boolean>;
+  testConnectorConnection(profileId: string): Promise<ConnectorTestResult>;
+  listRemoteTables(profileId: string): Promise<RemoteTableItem[]>;
+  importRemoteTable(request: ImportRemoteTableRequest): Promise<ImportRemoteTableResult>;
 }
 
 declare global {
