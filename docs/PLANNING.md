@@ -1,6 +1,6 @@
-# DataAudit — Plano de Arquitetura Técnica & Roadmap do MVP (v0.1)
+# DataAudit — Plano de Arquitetura Técnica & Roadmap (`v0.1` → `v0.2` → `v0.3`)
 
-> **Status:** Aprovado para implementação incremental (iniciando pela Fase 0).  
+> **Status:** `v0.1.0` (MVP Audit Core + Precision Studio UI) e **Fase 2 (`v0.2.0` — Diff/Reconciliação, Temporal/SCD2 e Modelagem ER/Star)** implementados.  
 > **Documento de referência oficial** do repositório `DataAudit` (`github.com/isaiassousa032/DataAudit`).  
 > **Inspiração & Reuso:** Motores determinísticos adaptados e desacoplados do DataDojo, sem acoplamento de repositório nem gabaritos educacionais.
 
@@ -110,10 +110,15 @@ flowchart TD
 - `dqContractEngine.ts` (`unique`, `not_null`, `accepted_values`, `relationships`, `range`, `cross_column`, `singular_sql`).
 - Exportadores: `dbt schema.yml` + Relatório de Auditoria em Markdown/JSON com toggle *Metadata-Only* (redação LGPD).
 
-### Fase 1C — Empacotamento Windows, Build Web & GitHub Releases (`v0.1.0`)
+### Fase 1C — Empacotamento Windows, Build Web & GitHub Releases (`v0.1.0`) — Concluída
 - `electron-builder.yml` (Windows NSIS + Portable `.exe`, `asarUnpack: ["node_modules/@duckdb/**"]`).
 - GitHub Actions (`ci.yml` + `release.yml` com `SHA256SUMS.txt` no GitHub Releases).
+- Redesign **Precision Studio** (Dark & Light Mode sincronizados com Monaco, Command Palette `Ctrl+K`, sidebar recolhível `Ctrl+B`).
 
-### Pós-MVP — Fases 2 e 3
-- **Fase 2:** Schema Drift & Batch Diff (`EXCEPT ALL`), Reconciliação Bronze→Silver→Gold, Completude Temporal (buracos/datas futuras/sentinela), Integridade SCD Tipo 2, Linter de Modelagem ER/Star Schema (import DDL/DBML/`information_schema` em React Flow).
-- **Fase 3:** Assistente IA Strict Privacy (`Metadata-Only` + Ollama local + BYOK opcional), Leitor de pastas `dbt` locais (DAG + auditoria), Conectores externos (PostgreSQL, MySQL, SQLite, S3/GCS, SQL Server, BigQuery, Snowflake).
+### Fase 2 — Auditoria de Pipelines, Séries Temporais & Modelagem ER (`v0.2.0`) — Concluída
+- **Fase 2A (`Diff & Reconciliação`):** `schemaDriftEngine.ts`, `batchDiffEngine.ts` (`EXCEPT ALL` + Key-Based *Antes → Depois*), `reconciliationEngine.ts` (*Bronze → Silver → Gold*).
+- **Fase 2B (`Temporal & SCD2`):** `temporalAuditEngine.ts` (buracos, mediana/IQR de volume, datas sentinela/futuras, freshness lag, cobertura por grupo), `scd2AuditEngine.ts` (6 checagens `LEAD`/`LAG`, mini-timeline, 3 testes singulares dbt).
+- **Fase 2C (`Modelagem ER / Star Schema`):** `ddlDbmlParser.ts` (SQL DDL, DBML, extração DuckDB + export DBML), `schemaModelLinterEngine.ts` (10 regras determinísticas + validação FK `LEFT ANTI JOIN` no DuckDB), canvas interativo com `@xyflow/react` + `@dagrejs/dagre`.
+
+### Fase 3 — IA Strict Privacy, Projetos dbt Locais & Conectores Externos (`v0.3.0`)
+- Assistente IA Strict Privacy (`Metadata-Only` + Ollama local + BYOK opcional), Leitor de pastas `dbt` locais (DAG + auditoria), Conectores externos (PostgreSQL, MySQL, SQLite, S3/GCS, SQL Server, BigQuery, Snowflake).

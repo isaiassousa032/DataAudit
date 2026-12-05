@@ -6,8 +6,10 @@ Ferramenta **Desktop local-first** (com **Fallback Web opcional** via interface 
 
 ---
 
-## Principais Recursos (v0.1.0 — Audit Core)
+## Principais Recursos (v0.2.0 — Audit Core + Auditoria de Pipelines & Modelagem)
 
+- **Interface Precision Studio (Dark & Light Mode):**
+  - Alternância instantânea entre tema Escuro e Claro sincronizada com o Monaco Editor e o canvas ER, barra lateral recolhível (`Ctrl+B`), Command Palette global (`Ctrl+K`), barra de status IDE e atalhos `Alt+1..9`.
 - **Ingestão Local Multi-Formato (Zero-Copy no Desktop):**
   - `.parquet` (incluindo múltiplos arquivos e padrões glob como `C:\dados\vendas_2026\*.parquet`), `.csv`/`.tsv` (delimitador + modo `all_varchar` para preservar zeros à esquerda), `.json`/`.jsonl`, `.xlsx` multi-abas 100% offline (`exceljs`) e `.duckdb` (`ATTACH READ_ONLY` instantâneo no Desktop).
 - **SQL Workbench Completo:**
@@ -23,6 +25,16 @@ Ferramenta **Desktop local-first** (com **Fallback Web opcional** via interface 
 - **Contratos DQ + Cross-Column & Exportações para Trabalho:**
   - Construtor de contratos (`unique`, `not_null`, `accepted_values`, `relationships`, `range`, **`cross_column`** com `ignore_nulls` vs `fail_on_null`, e `singular_sql`) com sugestão automática em 1 clique a partir do Raio-X e persistência local.
   - Exportação direta para **`dbt schema.yml`** (`version: 2`, `data_tests:`, tags `meta.pii` + testes singulares `tests/assert_*.sql`) e **Relatório de Auditoria em Markdown / JSON** com modo **Metadata-Only (LGPD Safe)** ativado por padrão (0 linhas brutas/PII no texto exportado).
+- **Diff & Reconciliação de Camadas (v0.2.0):**
+  - **Schema Drift:** comparação estrutural entre tabelas/batches classificando mudanças em `added`, `removed`, `type_widened`, `type_narrowed` e `type_incompatible` com severidade breaking.
+  - **Batch Diff (`EXCEPT ALL` & Chave):** contagem simétrica rápida (`A EXCEPT ALL B` / `B EXCEPT ALL A`) + diff por chave primária (*Inseridas / Removidas / Modificadas Antes → Depois*) com ranking das colunas mais alteradas.
+  - **Reconciliação Bronze → Silver → Gold:** cadeia multi-estágio validando deltas de volume e métricas financeiras (`SUM`, `AVG`, `COUNT DISTINCT`) com tolerância configurável.
+- **Completude Temporal & Integridade SCD Tipo 2 (v0.2.0):**
+  - **Completude Temporal:** detecção de buracos consecutivos em séries diárias/mensais/horárias, anomalias de volume via mediana/IQR, datas futuras/sentinela (`1900-01-01`, `9999-12-31`), freshness lag e cobertura por grupo.
+  - **Integridade SCD Tipo 2:** 6 validações via `LEAD`/`LAG` (intervalos invertidos, sobreposição, buracos históricos, múltiplos registros ativos, ausência de ativo, flag `is_current` inconsistente), mini-timeline de entidades quebradas e exportação de 3 testes singulares dbt.
+- **Modelagem ER / Star Schema (v0.2.0):**
+  - **Diagrama Interativo (`@xyflow/react` + `@dagrejs/dagre`):** extração automática da sessão DuckDB + parsers pure-TS de **SQL DDL** e **DBML**, classificação de papéis (`FACT`/`DIM`/`STG`/`BRG`) e auto-layout LR/TB.
+  - **Linter Dimensional (10 Regras) + Validação FK Runtime:** detecta PK ausente, `Fact → Fact`, Snowflake profundo (`≥ 3` saltos), Chasm Trap estrutural, tabelas órfãs, tipo divergente na FK, fato monolítica, PII em fato, drift de nomenclatura e ciclos/duplicatas; executa `LEFT ANTI JOIN` real no DuckDB marcando arestas quebradas com SQL de investigação e engenharia reversa para `.dbml`.
 
 ---
 
@@ -48,7 +60,7 @@ Acesse a aba **[Releases](https://github.com/isaiassousa032/DataAudit/releases)*
 3. **Web Fallback (`DataAudit-WebFallback-x.y.z.zip`):** pasta estática pronta para servir localmente ou em intranet (`npx serve` / `vite preview`).
 4. **Integridade (`SHA256SUMS.txt`):** confira o hash antes de executar no PowerShell:
    ```powershell
-   Get-FileHash .\DataAudit-Portable-0.1.0-x64.exe -Algorithm SHA256
+   Get-FileHash .\DataAudit-Portable-0.2.0-x64.exe -Algorithm SHA256
    ```
 
 > **Nota transparente sobre o Windows SmartScreen:** por ser um projeto open-source distribuído sem certificado comercial EV Code Signing, o Windows Defender SmartScreen pode mostrar o alerta *"O Windows protegeu o computador"* na primeira execução. Clique em **Mais informações → Executar assim mesmo** (ou valide o hash em `SHA256SUMS.txt` ou utilize a versão **Web Fallback**).
@@ -57,7 +69,7 @@ Acesse a aba **[Releases](https://github.com/isaiassousa032/DataAudit/releases)*
 
 ## Política de Privacidade
 
-Na v0.1.0, o DataAudit opera **100% offline e determinístico (`Offline Only`)**:
+Na v0.2.0, o DataAudit opera **100% offline e determinístico (`Offline Only`)**:
 - Zero telemetria, zero backend externo, zero upload de arquivos.
 - Exportações de relatório em Markdown/JSON ativam automaticamente o modo **Ocultar amostras de linhas (Metadata-Only · LGPD Safe)** quando há PII detectado.
 
@@ -91,11 +103,10 @@ npm run checksums:release
 ```
 
 ### Publicando uma nova Release no GitHub
-O workflow [`.github/workflows/release.yml`](./.github/workflows/release.yml) gera, testa (`DataAudit.exe --smoke-test`), calcula `SHA256SUMS.txt` e publica automaticamente os binários Windows + Web Fallback ao enviar uma tag `v*` (ex.: `git tag v0.1.0 && git push origin v0.1.0`) ou via execução manual em **Actions → Release → Run workflow**.
+O workflow [`.github/workflows/release.yml`](./.github/workflows/release.yml) gera, testa (`DataAudit.exe --smoke-test`), calcula `SHA256SUMS.txt` e publica automaticamente os binários Windows + Web Fallback ao enviar uma tag `v*` (ex.: `git tag v0.2.0 && git push origin v0.2.0`) ou via execução manual em **Actions → Release → Run workflow**.
 
 ---
 
-## Próximas Fases (Roadmap Pós-MVP)
+## Próximas Fases (Roadmap Pós-v0.2)
 
-- **Fase 2:** Schema Drift & Batch Diff (`EXCEPT ALL`), Reconciliação Bronze→Silver→Gold, Completude Temporal (buracos/datas futuras/sentinela), Integridade SCD Tipo 2 e Linter de Modelagem ER/Star Schema (import DDL/DBML em React Flow).
-- **Fase 3:** Assistente IA Strict Privacy (`Metadata-Only` + **Ollama local** + BYOK opcional), auditoria de pastas `dbt` locais no disco e conectores externos (PostgreSQL, MySQL, SQLite, S3/GCS, SQL Server, BigQuery, Snowflake).
+- **Fase 3:** Assistente IA Strict Privacy (`Metadata-Only` + **Ollama local** + BYOK opcional), auditoria de pastas `dbt` locais no disco (DAG + lineage) e conectores externos (PostgreSQL, MySQL, SQLite, S3/GCS, SQL Server, BigQuery, Snowflake).

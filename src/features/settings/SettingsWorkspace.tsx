@@ -158,7 +158,7 @@ export function SettingsWorkspace() {
             </span>
             <span className="inline-flex items-center gap-1">
               <Kbd>Alt</Kbd>
-              <Kbd>1..8</Kbd> Telas
+              <Kbd>1..9</Kbd> Telas
             </span>
           </div>
         </div>
@@ -324,7 +324,7 @@ export function SettingsWorkspace() {
         </div>
 
         <p className="text-xs text-ink-secondary">
-          Na v0.1, o DataAudit opera 100% offline e determinístico. Nenhum arquivo, schema ou linha
+          Na v0.2, o DataAudit opera 100% offline e determinístico. Nenhum arquivo, schema ou linha
           sai da sua máquina. Na Fase 3 (IA opcional), o modo padrão será estritamente{' '}
           <strong>Metadata-Only / Ollama local</strong>.
         </p>

@@ -5,6 +5,7 @@ import { useAuditStore } from '@/app/store/useAuditStore';
 import { DiffReconciliationWorkspace } from '@/features/diff-reconciliation';
 import { DqContractsWorkspace } from '@/features/dq-contracts';
 import { JoinAuditWorkspace } from '@/features/join-audit';
+import { SchemaModelerWorkspace } from '@/features/schema-modeler';
 import { SettingsWorkspace } from '@/features/settings/SettingsWorkspace';
 import { SourcesWorkspace } from '@/features/sources/SourcesWorkspace';
 import { SqlWorkbenchWorkspace } from '@/features/sql-workbench';
@@ -96,6 +97,7 @@ export function App() {
       {activeView === 'dq' && <DqContractsWorkspace />}
       {activeView === 'diff' && <DiffReconciliationWorkspace />}
       {activeView === 'temporal' && <TemporalScd2Workspace />}
+      {activeView === 'modeler' && <SchemaModelerWorkspace />}
       {activeView === 'settings' && <SettingsWorkspace />}
     </AppShell>
   );

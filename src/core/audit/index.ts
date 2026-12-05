@@ -12,3 +12,5 @@ export * from './batchDiffEngine';
 export * from './reconciliationEngine';
 export * from './temporalCompletenessEngine';
 export * from './scd2AuditEngine';
+export * from './ddlDbmlParser';
+export * from './schemaModelLinterEngine';
