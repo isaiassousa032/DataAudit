@@ -1,4 +1,4 @@
-export const CLI_VERSION = '0.4.0';
+export const CLI_VERSION = '0.5.0';
 
 export const EXIT_OK = 0;
 export const EXIT_AUDIT_FAIL = 1;

@@ -24,7 +24,7 @@ import {
   type IngestSourceRequest,
   type SupportedSourceFormat,
 } from '@/core/engine';
-import { Badge, Button } from '@/shared/ui';
+import { Badge, Button, Select } from '@/shared/ui';
 import { ExternalConnectorsTab } from './ExternalConnectorsTab';
 
 interface PendingImportDraft {
@@ -596,7 +596,7 @@ export function SourcesWorkspace() {
               <>
                 <label className="space-y-1">
                   <span className="text-ink-secondary block">Aba da planilha (.xlsx)</span>
-                  <select
+                  <Select
                     value={draft.selectedSheet ?? ''}
                     onChange={(e) => setDraft({ ...draft, selectedSheet: e.target.value })}
                     className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-ink-primary focus:outline-none focus:border-border-strong"
@@ -606,7 +606,7 @@ export function SourcesWorkspace() {
                         {sheet}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
 
                 <label className="space-y-1">
@@ -629,7 +629,7 @@ export function SourcesWorkspace() {
               <>
                 <label className="space-y-1">
                   <span className="text-ink-secondary block">Delimitador (vazio = auto)</span>
-                  <select
+                  <Select
                     value={draft.csvDelimiter}
                     onChange={(e) => setDraft({ ...draft, csvDelimiter: e.target.value })}
                     className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-ink-primary focus:outline-none focus:border-border-strong"
@@ -639,7 +639,7 @@ export function SourcesWorkspace() {
                     <option value=";">Ponto e vírgula (;)</option>
                     <option value={'\t'}>Tab (\t)</option>
                     <option value="|">Pipe (|)</option>
-                  </select>
+                  </Select>
                 </label>
 
                 <label className="flex items-center gap-2 pt-5 cursor-pointer">

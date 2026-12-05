@@ -18,6 +18,9 @@ import type {
 } from '@/core/engine/types';
 import type {
   PickFilesOptions,
+  PickSavePathOptions,
+  PrintHtmlToPdfOptions,
+  SaveBinaryFileOptions,
   SaveTextFileOptions,
   WorkerCommand,
   WorkerCommandPayload,
@@ -36,8 +39,13 @@ import type {
   AiCloudProviderKind,
   AiCompletionRequest,
   AiProviderKeyStatus,
+  AiStreamEvent,
 } from '@/core/types/ai';
-import { executeAiCompletion, listOllamaModels } from '@/core/ai/aiProviders';
+import {
+  executeAiCompletion,
+  executeAiCompletionStream,
+  listOllamaModels,
+} from '@/core/ai/aiProviders';
 import {
   assertReadOnlySql,
   buildDuckdbHttpsViewStatements,
@@ -405,9 +413,11 @@ function registerIpcHandlers(): void {
       defaultPath: options.defaultPath,
       filters: options.filters ?? [
         { name: 'Markdown', extensions: ['md'] },
+        { name: 'HTML', extensions: ['html'] },
         { name: 'YAML', extensions: ['yml', 'yaml'] },
         { name: 'JSON', extensions: ['json'] },
         { name: 'SQL', extensions: ['sql'] },
+        { name: 'CSV', extensions: ['csv'] },
       ],
     });
     if (result.canceled || !result.filePath) {
@@ -415,6 +425,79 @@ function registerIpcHandlers(): void {
     }
     await fs.writeFile(result.filePath, options.content, 'utf8');
     return { saved: true, filePath: result.filePath };
+  });
+
+  ipcMain.handle('dialog:saveBinaryFile', async (_event, options: SaveBinaryFileOptions) => {
+    const win = BrowserWindow.getFocusedWindow() ?? mainWindow;
+    const result = await dialog.showSaveDialog(win ?? undefined!, {
+      defaultPath: options.defaultPath,
+      filters: options.filters ?? [
+        { name: 'Excel (.xlsx)', extensions: ['xlsx'] },
+        { name: 'Apache Parquet', extensions: ['parquet'] },
+        { name: 'PDF', extensions: ['pdf'] },
+      ],
+    });
+    if (result.canceled || !result.filePath) {
+      return { saved: false };
+    }
+    await fs.writeFile(result.filePath, Buffer.from(options.data));
+    return { saved: true, filePath: result.filePath };
+  });
+
+  ipcMain.handle('dialog:pickSavePath', async (_event, options: PickSavePathOptions) => {
+    const win = BrowserWindow.getFocusedWindow() ?? mainWindow;
+    const result = await dialog.showSaveDialog(win ?? undefined!, {
+      defaultPath: options.defaultPath,
+      filters: options.filters,
+    });
+    if (result.canceled || !result.filePath) {
+      return null;
+    }
+    return result.filePath;
+  });
+
+  ipcMain.handle('export:printHtmlToPdf', async (_event, options: PrintHtmlToPdfOptions) => {
+    const win = BrowserWindow.getFocusedWindow() ?? mainWindow;
+    const saveResult = await dialog.showSaveDialog(win ?? undefined!, {
+      defaultPath: options.defaultPath ?? 'relatorio_dataaudit.pdf',
+      filters: [{ name: 'Documento PDF', extensions: ['pdf'] }],
+    });
+    if (saveResult.canceled || !saveResult.filePath) {
+      return { saved: false };
+    }
+
+    const tmpHtmlPath = path.join(
+      app.getPath('temp'),
+      `dataaudit-pdf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.html`
+    );
+    await fs.writeFile(tmpHtmlPath, options.html, 'utf8');
+
+    const printWin = new BrowserWindow({
+      show: false,
+      width: 1024,
+      height: 768,
+      webPreferences: {
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    });
+
+    try {
+      await printWin.loadFile(tmpHtmlPath);
+      const pdfBuffer = await printWin.webContents.printToPDF({
+        printBackground: true,
+        pageSize: 'A4',
+        margins: { top: 0.4, bottom: 0.4, left: 0.4, right: 0.4 },
+      });
+      await fs.writeFile(saveResult.filePath, pdfBuffer);
+      return { saved: true, filePath: saveResult.filePath };
+    } finally {
+      if (!printWin.isDestroyed()) {
+        printWin.destroy();
+      }
+      await fs.unlink(tmpHtmlPath).catch(() => {});
+    }
   });
 
   ipcMain.handle('dialog:pickDirectory', async (_event, title?: string) => {
@@ -792,12 +875,61 @@ function registerIpcHandlers(): void {
     return listOllamaModels(baseUrl);
   });
 
+  const activeAiStreams = new Map<string, AbortController>();
+
   ipcMain.handle('ai:complete', async (_event, request: AiCompletionRequest) => {
     const apiKey =
       request.provider !== 'ollama'
         ? (await getCredentialStore().getNamedSecret(`ai:${request.provider}`)) ?? undefined
         : undefined;
     return executeAiCompletion(request, apiKey);
+  });
+
+  ipcMain.handle(
+    'ai:completeStreamStart',
+    async (event, streamId: string, request: AiCompletionRequest) => {
+      const controller = new AbortController();
+      activeAiStreams.set(streamId, controller);
+
+      const sendStreamEvent = (payload: AiStreamEvent) => {
+        if (!event.sender.isDestroyed()) {
+          event.sender.send('ai:streamEvent', payload);
+        }
+      };
+
+      const apiKey =
+        request.provider !== 'ollama'
+          ? (await getCredentialStore().getNamedSecret(`ai:${request.provider}`)) ?? undefined
+          : undefined;
+
+      void executeAiCompletionStream(
+        request,
+        apiKey,
+        (chunk) => sendStreamEvent({ streamId, type: 'delta', text: chunk }),
+        controller.signal
+      )
+        .then((response) => {
+          sendStreamEvent({ streamId, type: 'done', response });
+        })
+        .catch((err) => {
+          sendStreamEvent({
+            streamId,
+            type: 'error',
+            error: err instanceof Error ? err.message : String(err),
+          });
+        })
+        .finally(() => {
+          activeAiStreams.delete(streamId);
+        });
+    }
+  );
+
+  ipcMain.handle('ai:completeStreamCancel', async (_event, streamId: string) => {
+    const ctrl = activeAiStreams.get(streamId);
+    if (!ctrl) return false;
+    ctrl.abort();
+    activeAiStreams.delete(streamId);
+    return true;
   });
 }
 

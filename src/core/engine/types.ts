@@ -164,6 +164,7 @@ export interface DataEngine {
 
   executeQuery(sql: string, options?: ExecuteQueryOptions): Promise<QueryExecutionResult>;
   cancelQuery(requestId: string): Promise<boolean>;
+  exportQueryToParquetBuffer?(sql: string): Promise<Uint8Array>;
 
   updateRuntimeLimits(limits: RuntimeLimitsConfig): Promise<void>;
   resetSession(): Promise<void>;

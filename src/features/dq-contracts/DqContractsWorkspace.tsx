@@ -12,6 +12,7 @@ import {
   Lock,
   Play,
   Plus,
+  Printer,
   Save,
   ShieldCheck,
   Sparkles,
@@ -23,9 +24,11 @@ import { useAuditStore } from '@/app/store/useAuditStore';
 import { executeDqContractSuite, suggestDqRulesFromAuditReport } from '@/core/audit';
 import { formatCellDisplay, getDataEngine } from '@/core/engine';
 import {
+  exportAuditReportToHtml,
   exportAuditReportToJson,
   exportAuditReportToMarkdown,
   exportDqContractToDbt,
+  exportHtmlReportToPdf,
   saveExportedTextFile,
 } from '@/core/exporters';
 import { loadDqContractForTable, saveDqContract } from '@/core/storage';
@@ -34,7 +37,7 @@ import type {
   AuditDqRuleType,
   DqContractExecutionSummary,
 } from '@/core/types';
-import { Badge, Button } from '@/shared/ui';
+import { Badge, Button, Select } from '@/shared/ui';
 
 const RULE_TYPE_LABELS: Record<AuditDqRuleType, string> = {
   unique: 'Unique (PK)',
@@ -68,7 +71,8 @@ export function DqContractsWorkspace() {
   const [savedFlag, setSavedFlag] = useState(false);
   const [executionSummary, setExecutionSummary] = useState<DqContractExecutionSummary | null>(null);
   const [rightTab, setRightTab] = useState<'results' | 'dbt' | 'report'>('results');
-  const [reportFormat, setReportFormat] = useState<'markdown' | 'json'>('markdown');
+  const [reportFormat, setReportFormat] = useState<'markdown' | 'json' | 'html'>('markdown');
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [redactRowSamples, setRedactRowSamples] = useState<boolean>(
     preferences.redactSamplesInExports
   );
@@ -210,9 +214,9 @@ export function DqContractsWorkspace() {
     }
   }, [activeTable, rules, activeAuditReport]);
 
-  const exportedReportContent = useMemo(() => {
-    if (!activeTable) return '';
-    const input = {
+  const reportExportInput = useMemo(() => {
+    if (!activeTable) return null;
+    return {
       tableReport: activeAuditReport,
       dqSummary: executionSummary ?? undefined,
       options: {
@@ -220,10 +224,28 @@ export function DqContractsWorkspace() {
         title: `Relatório de Auditoria DataAudit — ${activeTable}`,
       },
     };
-    return reportFormat === 'markdown'
-      ? exportAuditReportToMarkdown(input)
-      : exportAuditReportToJson(input);
-  }, [activeTable, activeAuditReport, executionSummary, redactRowSamples, reportFormat]);
+  }, [activeTable, activeAuditReport, executionSummary, redactRowSamples]);
+
+  const exportedReportContent = useMemo(() => {
+    if (!reportExportInput) return '';
+    if (reportFormat === 'markdown') return exportAuditReportToMarkdown(reportExportInput);
+    if (reportFormat === 'json') return exportAuditReportToJson(reportExportInput);
+    return exportAuditReportToHtml(reportExportInput);
+  }, [reportExportInput, reportFormat]);
+
+  const handleExportPdf = async () => {
+    if (!reportExportInput || exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      const html = exportAuditReportToHtml(reportExportInput);
+      await exportHtmlReportToPdf({
+        defaultFileName: `dataaudit-${activeTable}.pdf`,
+        html,
+      });
+    } finally {
+      setExportingPdf(false);
+    }
+  };
 
   const copyText = async (key: string, text: string) => {
     await navigator.clipboard.writeText(text);
@@ -257,22 +279,22 @@ export function DqContractsWorkspace() {
       {/* Header Construtor */}
       <div className="px-3 py-2.5 border-b border-border-subtle space-y-2 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <FileCheck2 className="w-4 h-4 text-ink-secondary" />
-            <select
+          <div className="flex items-center gap-2 min-w-0">
+            <FileCheck2 className="w-4 h-4 text-ink-secondary shrink-0" />
+            <Select
               value={activeTable}
               onChange={(e) => setSelectedTableName(e.target.value)}
-              className="h-7 px-2 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
+              className="h-7 px-2.5 max-w-full min-w-0 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
             >
               {tables.map((t) => (
                 <option key={t.tableName} value={t.tableName}>
                   {t.tableName} ({t.rowCount.toLocaleString('pt-BR')} linhas)
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Button
               size="sm"
               variant="secondary"
@@ -315,31 +337,31 @@ export function DqContractsWorkspace() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label className="space-y-1">
+            <label className="space-y-1 min-w-0">
               <span className="text-ink-muted block text-[11px]">Tipo da Regra</span>
-              <select
+              <Select
                 value={ruleType}
                 onChange={(e) => setRuleType(e.target.value as AuditDqRuleType)}
-                className="w-full h-8 px-2 rounded bg-inset border border-border-strong font-mono text-xs text-ink-primary"
+                className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary"
               >
                 {(Object.keys(RULE_TYPE_LABELS) as AuditDqRuleType[]).map((rt) => (
                   <option key={rt} value={rt}>
                     {RULE_TYPE_LABELS[rt]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
-            <label className="space-y-1">
+            <label className="space-y-1 min-w-0">
               <span className="text-ink-muted block text-[11px]">Severidade</span>
-              <select
+              <Select
                 value={severity}
                 onChange={(e) => setSeverity(e.target.value as 'error' | 'warn')}
-                className="w-full h-8 px-2 rounded bg-inset border border-border-strong font-mono text-xs text-ink-primary"
+                className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary"
               >
                 <option value="error">ERROR (bloqueante)</option>
                 <option value="warn">WARN (alerta)</option>
-              </select>
+              </Select>
             </label>
 
             <label className="space-y-1 sm:col-span-2">
@@ -356,7 +378,7 @@ export function DqContractsWorkspace() {
             {ruleType !== 'cross_column' && ruleType !== 'singular_sql' && (
               <label className="space-y-1 sm:col-span-2">
                 <span className="text-ink-muted block text-[11px]">Coluna alvo</span>
-                <select
+                <Select
                   value={columnName}
                   onChange={(e) => setColumnName(e.target.value)}
                   className="w-full h-8 px-2 rounded bg-inset border border-border-strong font-mono text-xs text-ink-primary"
@@ -366,7 +388,7 @@ export function DqContractsWorkspace() {
                       {c.name} ({c.type})
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
 
@@ -389,7 +411,7 @@ export function DqContractsWorkspace() {
               <>
                 <label className="space-y-1">
                   <span className="text-ink-muted block text-[11px]">Tabela Pai (Ref)</span>
-                  <select
+                  <Select
                     value={toTable}
                     onChange={(e) => setToTable(e.target.value)}
                     className="w-full h-8 px-2 rounded bg-inset border border-border-strong font-mono text-xs text-ink-primary"
@@ -400,11 +422,11 @@ export function DqContractsWorkspace() {
                         {t.tableName}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="space-y-1">
                   <span className="text-ink-muted block text-[11px]">Coluna Pai</span>
-                  <select
+                  <Select
                     value={toColumn}
                     onChange={(e) => setToColumn(e.target.value)}
                     className="w-full h-8 px-2 rounded bg-inset border border-border-strong font-mono text-xs text-ink-primary"
@@ -415,7 +437,7 @@ export function DqContractsWorkspace() {
                         {c.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               </>
             )}
@@ -484,7 +506,7 @@ export function DqContractsWorkspace() {
                     </button>
                   </div>
 
-                  <select
+                  <Select
                     value={nullBehavior}
                     onChange={(e) =>
                       setNullBehavior(e.target.value as 'ignore_nulls' | 'fail_on_null')
@@ -493,7 +515,7 @@ export function DqContractsWorkspace() {
                   >
                     <option value="ignore_nulls">Ignorar linhas com NULL</option>
                     <option value="fail_on_null">Reprovar se NULL</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
             )}
@@ -880,7 +902,7 @@ export function DqContractsWorkspace() {
                   </Badge>
                 </label>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <div className="inline-flex rounded-md border border-border-subtle bg-inset p-0.5 text-xs">
                     <button
                       type="button"
@@ -904,6 +926,17 @@ export function DqContractsWorkspace() {
                     >
                       JSON
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setReportFormat('html')}
+                      className={`px-2.5 py-0.5 rounded cursor-pointer transition-colors ${
+                        reportFormat === 'html'
+                          ? 'bg-elevated text-ink-primary font-medium'
+                          : 'text-ink-muted hover:text-ink-primary'
+                      }`}
+                    >
+                      HTML
+                    </button>
                   </div>
 
                   <Button
@@ -922,31 +955,65 @@ export function DqContractsWorkspace() {
                   </Button>
                   <Button
                     size="sm"
+                    variant="secondary"
+                    icon={<Printer className="w-3.5 h-3.5" />}
+                    disabled={exportingPdf || !reportExportInput}
+                    onClick={() => void handleExportPdf()}
+                    title="Exportar relatório formatado em PDF A4"
+                  >
+                    {exportingPdf ? 'Gerando PDF...' : 'PDF'}
+                  </Button>
+                  <Button
+                    size="sm"
                     variant="primary"
                     icon={<Download className="w-3.5 h-3.5" />}
                     onClick={() =>
                       void saveExportedTextFile({
                         defaultFileName: `dataaudit-${activeTable}.${
-                          reportFormat === 'markdown' ? 'md' : 'json'
+                          reportFormat === 'markdown'
+                            ? 'md'
+                            : reportFormat === 'json'
+                              ? 'json'
+                              : 'html'
                         }`,
                         content: exportedReportContent,
                         mimeType:
-                          reportFormat === 'markdown' ? 'text/markdown' : 'application/json',
+                          reportFormat === 'markdown'
+                            ? 'text/markdown'
+                            : reportFormat === 'json'
+                              ? 'application/json'
+                              : 'text/html',
                         filters:
                           reportFormat === 'markdown'
                             ? [{ name: 'Markdown', extensions: ['md'] }]
-                            : [{ name: 'JSON', extensions: ['json'] }],
+                            : reportFormat === 'json'
+                              ? [{ name: 'JSON', extensions: ['json'] }]
+                              : [{ name: 'HTML Autônomo', extensions: ['html'] }],
                       })
                     }
                   >
-                    Salvar {reportFormat === 'markdown' ? '.md' : '.json'}
+                    Salvar{' '}
+                    {reportFormat === 'markdown'
+                      ? '.md'
+                      : reportFormat === 'json'
+                        ? '.json'
+                        : '.html'}
                   </Button>
                 </div>
               </div>
 
-              <pre className="p-3 rounded-lg bg-inset border border-border-strong font-mono text-[11px] text-ink-primary overflow-x-auto max-h-[520px] whitespace-pre-wrap leading-relaxed">
-                {exportedReportContent}
-              </pre>
+              {reportFormat === 'html' ? (
+                <iframe
+                  title={`Preview HTML ${activeTable}`}
+                  srcDoc={exportedReportContent}
+                  sandbox="allow-scripts allow-modals"
+                  className="w-full h-[520px] rounded-lg border border-border-strong bg-white"
+                />
+              ) : (
+                <pre className="p-3 rounded-lg bg-inset border border-border-strong font-mono text-[11px] text-ink-primary overflow-x-auto max-h-[520px] whitespace-pre-wrap leading-relaxed">
+                  {exportedReportContent}
+                </pre>
+              )}
             </div>
           </div>
         )}

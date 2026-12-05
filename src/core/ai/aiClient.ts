@@ -6,7 +6,7 @@ import type {
   AiOllamaTagsResponse,
   AiProviderKeyStatus,
 } from '@/core/types';
-import { executeAiCompletion, listOllamaModels } from './aiProviders';
+import { executeAiCompletion, executeAiCompletionStream, listOllamaModels } from './aiProviders';
 
 // Chaves em memória apenas na sessão atual no Web Fallback (NUNCA persistidas em localStorage!)
 const webSessionMemoryKeys: Partial<Record<AiCloudProviderKind, string>> = {};
@@ -77,4 +77,72 @@ export async function runAiAssistantCompletion(
   const sessionKey =
     request.provider !== 'ollama' ? webSessionMemoryKeys[request.provider] : undefined;
   return executeAiCompletion(request, sessionKey);
+}
+
+export interface AiStreamHandlers {
+  onDelta: (chunk: string) => void;
+  onDone: (response: AiCompletionResponse) => void;
+  onError: (error: Error) => void;
+}
+
+/**
+ * Executa o Assistente IA com streaming token-a-token:
+ * - Desktop: proxy IPC (`startAiStream` + `onAiStreamEvent` + `cancelAiStream`) com chave DPAPI;
+ * - Web Fallback: streaming direto no navegador com `AbortController`.
+ */
+export function runAiAssistantStream(
+  request: AiCompletionRequest,
+  handlers: AiStreamHandlers
+): { cancel: () => void } {
+  const bridge = getDesktopBridge();
+  if (bridge?.startAiStream && bridge?.onAiStreamEvent) {
+    const streamId = `ais_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    let settled = false;
+
+    const unsubscribe = bridge.onAiStreamEvent((ev) => {
+      if (ev.streamId !== streamId || settled) return;
+      if (ev.type === 'delta') {
+        handlers.onDelta(ev.text);
+      } else if (ev.type === 'done') {
+        settled = true;
+        unsubscribe();
+        handlers.onDone(ev.response);
+      } else if (ev.type === 'error') {
+        settled = true;
+        unsubscribe();
+        handlers.onError(new Error(ev.error));
+      }
+    });
+
+    void bridge.startAiStream(streamId, request).catch((err) => {
+      if (settled) return;
+      settled = true;
+      unsubscribe();
+      handlers.onError(cleanIpcErrorMessage(err));
+    });
+
+    return {
+      cancel: () => {
+        void bridge.cancelAiStream?.(streamId);
+      },
+    };
+  }
+
+  // Web Fallback
+  const controller = new AbortController();
+  const sessionKey =
+    request.provider !== 'ollama' ? webSessionMemoryKeys[request.provider] : undefined;
+
+  void executeAiCompletionStream(
+    request,
+    sessionKey,
+    (chunk) => handlers.onDelta(chunk),
+    controller.signal
+  )
+    .then((res) => handlers.onDone(res))
+    .catch((err) => handlers.onError(err instanceof Error ? err : new Error(String(err))));
+
+  return {
+    cancel: () => controller.abort(),
+  };
 }

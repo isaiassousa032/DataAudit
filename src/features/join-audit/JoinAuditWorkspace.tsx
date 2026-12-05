@@ -3,6 +3,7 @@ import {
   AlertOctagon,
   AlertTriangle,
   ArrowDown,
+  Bot,
   CheckCircle2,
   Download,
   GitMerge,
@@ -79,6 +80,7 @@ export function JoinAuditWorkspace() {
     workbenchSql,
     refreshCatalog,
     openInvestigationSql,
+    openAiWithPrompt,
   } = useAuditStore();
 
   const [running, setRunning] = useState(false);
@@ -189,7 +191,7 @@ export function JoinAuditWorkspace() {
   const leftPane = (
     <div className="h-full flex flex-col overflow-hidden bg-canvas border-r border-border-subtle">
       <div className="px-3 py-2 border-b border-border-subtle bg-surface flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="primary"
             size="sm"
@@ -282,7 +284,7 @@ export function JoinAuditWorkspace() {
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button
             size="sm"
             variant="secondary"
@@ -393,9 +395,24 @@ export function JoinAuditWorkspace() {
                       </pre>
                     )}
 
-                    <div className="text-[11px] text-ink-secondary pt-0.5">
-                      <span className="text-ink-primary font-semibold">Correção recomendada: </span>
-                      {f.suggestedFix}
+                    <div className="flex flex-wrap items-end justify-between gap-2 pt-0.5">
+                      <div className="text-[11px] text-ink-secondary flex-1 min-w-[200px]">
+                        <span className="text-ink-primary font-semibold">Correção recomendada: </span>
+                        {f.suggestedFix}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        icon={<Bot className="w-3 h-3" />}
+                        onClick={() =>
+                          openAiWithPrompt(
+                            `Na auditoria de SQL (regra ${f.ruleId}: "${f.title}"), foi detectado: ${f.explanation}${f.runtimeEvidence ? ` Evidência: ${f.runtimeEvidence}` : ''}. Reescreva o trecho SQL afetado de forma segura no DuckDB e explique o impacto nos números finais.`,
+                            { autoSend: true }
+                          )
+                        }
+                      >
+                        Perguntar à IA
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -429,13 +446,30 @@ export function JoinAuditWorkspace() {
             </div>
 
             {joinReport.warnings.length > 0 && (
-              <div className="p-3 rounded-lg bg-elevated border border-border-subtle space-y-1.5 text-xs text-ink-primary">
-                {joinReport.warnings.map((w, idx) => (
-                  <div key={idx} className="flex items-start gap-2">
-                    <AlertTriangle className="w-3.5 h-3.5 text-danger shrink-0 mt-0.5" />
-                    <span>{w}</span>
-                  </div>
-                ))}
+              <div className="p-3 rounded-lg bg-elevated border border-border-subtle space-y-2 text-xs text-ink-primary">
+                <div className="space-y-1.5">
+                  {joinReport.warnings.map((w, idx) => (
+                    <div key={idx} className="flex items-start gap-2">
+                      <AlertTriangle className="w-3.5 h-3.5 text-danger shrink-0 mt-0.5" />
+                      <span>{w}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex justify-end pt-1 border-t border-border-subtle">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={<Bot className="w-3 h-3" />}
+                    onClick={() =>
+                      openAiWithPrompt(
+                        `Minha query sofreu expansão de ${joinReport.baseRowCount} para ${joinReport.finalRowCount} linhas (${joinReport.overallExpansionFactor}x)${joinReport.hasPotentialChasmTrap ? ' com Chasm Trap' : joinReport.hasFanout ? ' com Fan-out' : ''}. Alertas: ${joinReport.warnings.join(' | ')}. Como reestruturar os JOINs com CTEs pré-agregadas no DuckDB para preservar a granularidade sem inflar métricas?`,
+                        { autoSend: true }
+                      )
+                    }
+                  >
+                    Perguntar à IA
+                  </Button>
+                </div>
               </div>
             )}
 

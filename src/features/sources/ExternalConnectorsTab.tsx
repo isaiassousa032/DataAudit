@@ -35,7 +35,7 @@ import type {
   ExternalConnectorSecrets,
   RemoteTableItem,
 } from '@/core/types';
-import { Badge, Button } from '@/shared/ui';
+import { Badge, Button, Select } from '@/shared/ui';
 
 interface ConnectorMeta {
   kind: ExternalConnectorKind;
@@ -669,7 +669,7 @@ export function ExternalConnectorsTab() {
                         placeholder="public"
                       />
                     ) : (
-                      <select
+                      <Select
                         value={form.sslMode ?? 'prefer'}
                         onChange={(e) =>
                           setForm({
@@ -682,7 +682,7 @@ export function ExternalConnectorsTab() {
                         <option value="prefer">Preferir SSL</option>
                         <option value="require">Exigir SSL</option>
                         <option value="disable">Desabilitado</option>
-                      </select>
+                      </Select>
                     )}
                   </label>
                   <label className="space-y-1">
@@ -781,7 +781,7 @@ export function ExternalConnectorsTab() {
                   </label>
                   <label className="space-y-1">
                     <span className="text-ink-secondary block">Formato</span>
-                    <select
+                    <Select
                       value={form.fileFormat ?? 'parquet'}
                       onChange={(e) =>
                         setForm({
@@ -794,7 +794,7 @@ export function ExternalConnectorsTab() {
                       <option value="parquet">Parquet</option>
                       <option value="csv">CSV</option>
                       <option value="json">JSON / JSONL</option>
-                    </select>
+                    </Select>
                   </label>
                 </>
               )}
@@ -814,7 +814,7 @@ export function ExternalConnectorsTab() {
                   </label>
                   <label className="space-y-1">
                     <span className="text-ink-secondary block">Formato</span>
-                    <select
+                    <Select
                       value={form.fileFormat ?? 'parquet'}
                       onChange={(e) =>
                         setForm({
@@ -827,7 +827,7 @@ export function ExternalConnectorsTab() {
                       <option value="parquet">Parquet</option>
                       <option value="csv">CSV</option>
                       <option value="json">JSON / JSONL</option>
-                    </select>
+                    </Select>
                   </label>
                 </>
               )}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   AlertOctagon,
   AlertTriangle,
+  Bot,
   CalendarClock,
   Check,
   CheckCircle2,
@@ -35,7 +36,7 @@ import type {
   TemporalCompletenessReport,
   TemporalGranularity,
 } from '@/core/types';
-import { Badge, Button, type BadgeTone } from '@/shared/ui';
+import { Badge, Button, Select, type BadgeTone } from '@/shared/ui';
 
 const SCD2_ISSUE_SHORT: Record<Scd2CheckCode, { label: string; tone: BadgeTone }> = {
   OVERLAPPING_VERSIONS: { label: 'OVERLAP', tone: 'red' },
@@ -54,6 +55,7 @@ export function TemporalScd2Workspace() {
     preferences,
     refreshCatalog,
     openInvestigationSql,
+    openAiWithPrompt,
     setActiveView,
   } = useAuditStore();
 
@@ -448,7 +450,7 @@ export function TemporalScd2Workspace() {
           <div className="px-4 py-3 border-b border-border-subtle bg-surface/60 flex flex-wrap items-end gap-3 shrink-0 text-xs">
             <label className="space-y-1 min-w-[175px]">
               <span className="text-[11px] text-ink-muted block">Tabela</span>
-              <select
+              <Select
                 value={tempTable}
                 onChange={(e) => setTempTable(e.target.value)}
                 className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -458,12 +460,12 @@ export function TemporalScd2Workspace() {
                     {t.tableName} ({t.rowCount.toLocaleString('pt-BR')})
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="space-y-1 min-w-[165px]">
               <span className="text-[11px] text-ink-muted block">Coluna de Data / Timestamp</span>
-              <select
+              <Select
                 value={dateColumn}
                 onChange={(e) => setDateColumn(e.target.value)}
                 className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -473,12 +475,12 @@ export function TemporalScd2Workspace() {
                     {c.name} ({c.type})
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="space-y-1 min-w-[125px]">
               <span className="text-[11px] text-ink-muted block">Granularidade</span>
-              <select
+              <Select
                 value={granularity}
                 onChange={(e) => setGranularity(e.target.value as TemporalGranularity | 'auto')}
                 className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -488,12 +490,12 @@ export function TemporalScd2Workspace() {
                 <option value="day">Dia</option>
                 <option value="week">Semana</option>
                 <option value="month">Mês</option>
-              </select>
+              </Select>
             </label>
 
             <label className="space-y-1 min-w-[155px]">
               <span className="text-[11px] text-ink-muted block">Segmento / Grupo (opcional)</span>
-              <select
+              <Select
                 value={groupByCol}
                 onChange={(e) => setGroupByCol(e.target.value)}
                 className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -506,7 +508,7 @@ export function TemporalScd2Workspace() {
                       {c.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </label>
 
             <Button
@@ -555,7 +557,7 @@ export function TemporalScd2Workspace() {
                       {tempReport.granularityAutoInferred ? ' (auto)' : ''}
                     </Badge>
                   </div>
-                  <div className="flex items-center gap-1.5 font-mono">
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono">
                     {tempReport.minValidDate && tempReport.maxValidDate && (
                       <Badge tone="neutral">
                         {tempReport.minValidDate.slice(0, 10)} →{' '}
@@ -563,6 +565,21 @@ export function TemporalScd2Workspace() {
                       </Badge>
                     )}
                     <Badge tone="neutral">{tempReport.executionTimeMs.toFixed(0)} ms</Badge>
+                    {tempReport.overallStatus !== 'pass' && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        icon={<Bot className="w-3 h-3" />}
+                        onClick={() =>
+                          openAiWithPrompt(
+                            `Auditoria de completude temporal em "${tempReport.tableName}.${tempReport.dateColumn}" (status ${tempReport.overallStatus.toUpperCase()}, granularidade ${tempReport.granularity}): cobertura ${tempReport.coveragePct}%, ${tempReport.missingBucketCount} buraco(s), ${tempReport.volumeAnomalies.length} anomalia(s) de volume, ${tempReport.futureDateCount} data(s) futura(s) e ${tempReport.sentinelTotalCount} data(s) sentinela. Quais são as causas raiz mais prováveis no pipeline ETL e como mitigar com SQL/testes dbt?`,
+                            { autoSend: true }
+                          )
+                        }
+                      >
+                        Perguntar à IA
+                      </Button>
+                    )}
                   </div>
                 </div>
 
@@ -935,7 +952,7 @@ export function TemporalScd2Workspace() {
           <div className="px-4 py-3 border-b border-border-subtle bg-surface/60 flex flex-wrap items-end gap-2.5 shrink-0 text-xs">
             <label className="space-y-1 min-w-[155px]">
               <span className="text-[11px] text-ink-muted block">Tabela SCD2</span>
-              <select
+              <Select
                 value={scdTable}
                 onChange={(e) => setScdTable(e.target.value)}
                 className="w-full h-8 px-2 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -945,12 +962,12 @@ export function TemporalScd2Workspace() {
                     {t.tableName} ({t.rowCount.toLocaleString('pt-BR')})
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="space-y-1 min-w-[130px]">
               <span className="text-[11px] text-ink-muted block">Chave de Negócio</span>
-              <select
+              <Select
                 value={bkColumn}
                 onChange={(e) => setBkColumn(e.target.value)}
                 className="w-full h-8 px-2 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -960,12 +977,12 @@ export function TemporalScd2Workspace() {
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="space-y-1 min-w-[125px]">
               <span className="text-[11px] text-ink-muted block">valid_from</span>
-              <select
+              <Select
                 value={validFromCol}
                 onChange={(e) => setValidFromCol(e.target.value)}
                 className="w-full h-8 px-2 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -975,12 +992,12 @@ export function TemporalScd2Workspace() {
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="space-y-1 min-w-[125px]">
               <span className="text-[11px] text-ink-muted block">valid_to</span>
-              <select
+              <Select
                 value={validToCol}
                 onChange={(e) => setValidToCol(e.target.value)}
                 className="w-full h-8 px-2 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -990,12 +1007,12 @@ export function TemporalScd2Workspace() {
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="space-y-1 min-w-[125px]">
               <span className="text-[11px] text-ink-muted block">is_current (opc.)</span>
-              <select
+              <Select
                 value={isCurrentCol}
                 onChange={(e) => setIsCurrentCol(e.target.value)}
                 className="w-full h-8 px-2 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -1006,24 +1023,24 @@ export function TemporalScd2Workspace() {
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="space-y-1 min-w-[120px]">
               <span className="text-[11px] text-ink-muted block">Convenção</span>
-              <select
+              <Select
                 value={convention}
                 onChange={(e) => setConvention(e.target.value as Scd2IntervalConvention)}
                 className="w-full h-8 px-2 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
               >
                 <option value="half_open">[from, to) dbt</option>
                 <option value="closed_day">[from, to] dia</option>
-              </select>
+              </Select>
             </label>
 
             <label className="space-y-1 min-w-[120px]">
               <span className="text-[11px] text-ink-muted block">Fim Aberto</span>
-              <select
+              <Select
                 value={openEndMode}
                 onChange={(e) => setOpenEndMode(e.target.value as Scd2OpenEndMode)}
                 className="w-full h-8 px-2 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -1031,7 +1048,7 @@ export function TemporalScd2Workspace() {
                 <option value="both">NULL ou 9999</option>
                 <option value="null_only">Apenas NULL</option>
                 <option value="sentinel_only">Apenas 9999</option>
-              </select>
+              </Select>
             </label>
 
             <Button
@@ -1126,7 +1143,20 @@ export function TemporalScd2Workspace() {
                       <p className="text-ink-secondary leading-relaxed">{chk.detail}</p>
 
                       {chk.violationCount > 0 && (
-                        <div className="pt-1 flex justify-end">
+                        <div className="pt-1 flex flex-wrap justify-end gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            icon={<Bot className="w-3 h-3" />}
+                            onClick={() =>
+                              openAiWithPrompt(
+                                `Na auditoria SCD Tipo 2 da tabela "${scdReport.tableName}" (chave: ${scdReport.config.businessKeyColumns.join(', ')}, vigência: ${scdReport.config.validFromColumn}..${scdReport.config.validToColumn}), a checagem "${chk.title}" (${chk.code}) falhou com ${chk.violationCount} violação(ões) em ${chk.affectedEntityCount} entidade(s): ${chk.detail}. Como corrigir essa inconsistência de histórico em SQL/dbt snapshot sem corromper o passado?`,
+                                { autoSend: true }
+                              )
+                            }
+                          >
+                            Perguntar à IA
+                          </Button>
                           <Button
                             size="sm"
                             variant="secondary"

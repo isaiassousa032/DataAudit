@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataAudit v0.4.0 — Guia de Uso</title>
+  <title>DataAudit v0.5.0 — Guia de Uso</title>
   <style>
     :root,
     :root[data-theme="dark"] {
@@ -713,7 +713,7 @@
     <div class="topbar-left">
       <div class="brand">
         <span class="brand-title">DataAudit</span>
-        <span class="badge"><span class="dot dot-ok"></span>v0.4.0</span>
+        <span class="badge"><span class="dot dot-ok"></span>v0.5.0</span>
       </div>
 
       <nav class="doc-switcher" aria-label="Alternar documentação">
@@ -747,7 +747,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
-        Baixar v0.4.0
+        Baixar v0.5.0
       </a>
     </div>
   </header>
@@ -796,11 +796,11 @@
         <div class="hero-eyebrow">
           <span class="badge"><span class="dot dot-ok"></span>Offline Only por padrão · Strict Privacy</span>
           <span class="badge"><span class="dot dot-info"></span>Windows Desktop · CLI · Web Fallback</span>
-          <span class="badge badge-muted">Versão v0.4.0</span>
+          <span class="badge badge-muted">Versão v0.5.0</span>
         </div>
         <h1>Guia de Uso do DataAudit</h1>
         <p class="lead">
-          Aprenda passo a passo como carregar arquivos locais (<code>.parquet</code>, <code>.csv</code>, <code>.json</code>, <code>.xlsx</code>, <code>.duckdb</code>) e <strong>conectores externos <code>READ-ONLY</code></strong>, detectar problemas silenciosos de qualidade, evitar explosões de <code>JOIN</code>, auditar <strong>projetos <code>dbt</code> locais</strong>, reconciliar camadas <em>Bronze → Silver → Gold</em>, revisar <em>SCD Tipo 2</em> / <em>ER Star</em> e usar o <strong>Assistente IA <code>Metadata-Only</code></strong> sem vazar dados brutos.
+          Aprenda passo a passo como carregar arquivos locais (<code>.parquet</code>, <code>.csv</code>, <code>.json</code>, <code>.xlsx</code>, <code>.duckdb</code>) e <strong>conectores externos <code>READ-ONLY</code></strong>, trabalhar com <strong>SQL Workbench multi-abas</strong> e <strong>Projetos salvos</strong>, acompanhar o <strong>Histórico de Health Score</strong>, exportar resultados (<code>.csv</code>/<code>.xlsx</code>/<code>.parquet</code>) e relatórios (<code>HTML</code>/<code>PDF</code>/<code>MD</code>/<code>JSON</code>), auditar <strong>projetos <code>dbt</code> locais</strong> e acionar o <strong>Assistente IA <code>Metadata-Only</code> com streaming</strong> em qualquer achado crítico.
         </p>
         <div class="quick-links">
           <a class="btn btn-primary" href="#instalacao">Como Instalar</a>
@@ -823,7 +823,7 @@
               <span class="card-title">Instalador Windows</span>
               <span class="badge"><span class="dot dot-ok"></span>Setup .exe</span>
             </div>
-            <p class="card-desc"><strong>Recomendado:</strong> baixe <code>DataAudit-Setup-0.4.0-x64.exe</code>. Cria atalho na Área de Trabalho e no Menu Iniciar, lê arquivos multi-GB direto do SSD, suporta <code>.duckdb</code>, conectores externos com cofre <code>safeStorage</code> e proxy seguro de IA.</p>
+            <p class="card-desc"><strong>Recomendado:</strong> baixe <code>DataAudit-Setup-0.5.0-x64.exe</code>. Cria atalho na Área de Trabalho e no Menu Iniciar, lê arquivos multi-GB direto do SSD, suporta <code>.duckdb</code>, conectores externos com cofre <code>safeStorage</code>, exportação nativa PDF/Parquet e proxy seguro de IA com streaming.</p>
           </div>
 
           <div class="card searchable-item">
@@ -831,7 +831,7 @@
               <span class="card-title">Versão Portátil</span>
               <span class="badge"><span class="dot dot-info"></span>Portable .exe</span>
             </div>
-            <p class="card-desc">Baixe <code>DataAudit-Portable-0.4.0-x64.exe</code>. Executável único que abre direto sem precisar instalar nada — ideal para testar rápido ou levar em pasta corporativa.</p>
+            <p class="card-desc">Baixe <code>DataAudit-Portable-0.5.0-x64.exe</code>. Executável único que abre direto sem precisar instalar nada — ideal para testar rápido ou levar em pasta corporativa.</p>
           </div>
 
           <div class="card searchable-item">
@@ -839,7 +839,7 @@
               <span class="card-title">Web Fallback (Sem .exe)</span>
               <span class="badge"><span class="dot dot-violet"></span>Web .zip</span>
             </div>
-            <p class="card-desc">Baixe <code>DataAudit-WebFallback-0.4.0.zip</code>. Roda 100% local no navegador via DuckDB-Wasm (ideal para notebooks bloqueados por TI, recomendado para arquivos até ~300 MB).</p>
+            <p class="card-desc">Baixe <code>DataAudit-WebFallback-0.5.0.zip</code>. Roda 100% local no navegador via DuckDB-Wasm (ideal para notebooks bloqueados por TI, recomendado para arquivos até ~300 MB).</p>
           </div>
         </div>
 
@@ -847,7 +847,7 @@
           <strong>Aviso do Windows SmartScreen na primeira abertura:</strong> como o DataAudit é um projeto open-source sem certificado comercial pago, o Windows pode exibir <em>"O Windows protegeu o computador"</em>. Clique em <strong>Mais informações → Executar assim mesmo</strong>. Se desejar conferir a integridade do arquivo antes de abrir, compare o hash com o <code>SHA256SUMS.txt</code> da release:
           <div class="code-block">
             <button class="copy-btn" type="button">Copiar</button>
-            <pre><code>Get-FileHash .\DataAudit-Portable-0.4.0-x64.exe -Algorithm SHA256</code></pre>
+            <pre><code>Get-FileHash .\DataAudit-Portable-0.5.0-x64.exe -Algorithm SHA256</code></pre>
           </div>
         </div>
 
@@ -864,7 +864,7 @@
         <div class="card-grid">
           <div class="card searchable-item">
             <div class="card-title">Barra Superior (Topbar)</div>
-            <p class="card-desc">Traz o botão de recolher a barra lateral (<code>Ctrl+B</code>), o caminho atual (ex.: <code>Raio-X › vendas</code>), a busca global <strong>Command Palette</strong> (<code>Ctrl+K</code>), o botão <strong>IA</strong> que abre/fecha o Assistente <em>Strict Privacy</em> (<code>Ctrl+Shift+A</code>), o alternador de tema (<code>Ctrl+Shift+L</code>) e o botão de reiniciar a sessão DuckDB.</p>
+            <p class="card-desc">Traz o botão de recolher a barra lateral (<code>Ctrl+B</code>), o caminho atual (ex.: <code>Raio-X › vendas</code>), o botão <strong>Projetos</strong> para salvar/reabrir workspaces completos (<code>.dataaudit.json</code>), a busca global <strong>Command Palette</strong> (<code>Ctrl+K</code>), o botão <strong>IA</strong> que abre/fecha o Assistente <em>Strict Privacy</em> (<code>Ctrl+Shift+A</code>), o alternador de tema (<code>Ctrl+Shift+L</code>) e o botão de reiniciar a sessão DuckDB.</p>
           </div>
           <div class="card searchable-item">
             <div class="card-title">Barra Lateral &amp; Tabelas na Sessão</div>
@@ -986,7 +986,7 @@
         </div>
 
         <div class="callout tip">
-          <strong>Tabelas gigantes (&gt; 500.000 linhas) e atalhos rápidos:</strong> acima de 500 mil linhas, o Raio-X usa amostragem controlada para responder em segundos — você pode clicar em <strong>Scan Completo</strong> no cabeçalho caso queira varrer 100% da tabela. Se a tabela tiver colunas de data, aparecerá também o atalho direto <strong>Auditar Temporal / SCD2</strong> no topo do Raio-X.
+          <strong>Histórico de Auditorias (v0.5.0), exportação HTML/PDF &amp; tabelas gigantes:</strong> cada execução do Raio-X grava um snapshot no IndexedDB (Dexie v3) exibindo um <strong>sparkline SVG</strong> de evolução do <em>Health Score</em> e deltas entre rodadas (<code>Δ Score</code>, <code>Δ Críticos</code>, <code>Δ Linhas</code> e mudança de schema). No topo você encontra botões rápidos <strong>HTML</strong> e <strong>PDF</strong> (LGPD-Safe), e cada achado traz <strong>Perguntar à IA</strong> em 1 clique. Acima de 500 mil linhas, o Raio-X usa amostragem controlada com opção de <strong>Scan Completo</strong> sob demanda.
         </div>
       </section>
 
@@ -1016,8 +1016,8 @@
           <li class="step searchable-item">
             <span class="step-num">3</span>
             <div class="step-body">
-              <div class="step-title">Navegue na grade virtual e use o Histórico</div>
-              <p class="step-desc">Os resultados são renderizados com rolagem virtual (suporta milhares de linhas sem lentidão) exibindo o tipo SQL de cada coluna. Toda query executada fica salva no painel de <strong>Histórico</strong> local para reutilização em 1 clique.</p>
+              <div class="step-title">Trabalhe em múltiplas abas e exporte direto para <code>.csv</code>, <code>.xlsx</code> ou <code>.parquet</code> (v0.5.0)</div>
+              <p class="step-desc">Crie quantas abas SQL quiser (<code>+ Nova Aba</code>, renomeie com duplo clique — tudo persistido automaticamente no Dexie v3 e salvo nos seus <strong>Projetos</strong>). Na barra de resultados da grade virtual, clique em <strong><code>.CSV</code></strong> (UTF-8 BOM RFC 4180), <strong><code>.XLSX</code></strong> (ExcelJS offline) ou <strong><code>.Parquet</code></strong> (Zero-Copy <code>COPY TO</code> no DuckDB) para exportar imediatamente.</p>
             </div>
           </li>
         </ol>
@@ -1152,7 +1152,7 @@
               <div class="step-title">Exporte para dbt Core ou Relatório LGPD-Safe</div>
               <p class="step-desc">
                 • Na aba <strong>dbt schema.yml</strong>: copie ou baixe o YAML (<code>version: 2</code>, <code>data_tests:</code>, tags <code>meta.pii</code>) + testes singulares <code>tests/assert_*.sql</code>.<br/>
-                • Na aba <strong>Relatório MD / JSON</strong>: mantenha ativado o toggle <strong>Ocultar amostras de linhas (Metadata-Only · LGPD Safe)</strong> ao compartilhar em Jira, Slack, Confluence ou Pull Requests — assim <strong>nenhum dado real ou PII</strong> entra no documento.
+                • Na aba <strong>Relatório (MD / JSON / HTML / PDF)</strong>: alterne entre Markdown, JSON e <strong>HTML autônomo</strong> (com preview ao vivo) ou clique em <strong>PDF</strong> para gerar documento A4 nativo. Mantenha ativado o toggle <strong>Ocultar amostras de linhas (Metadata-Only · LGPD Safe)</strong> ao compartilhar — assim <strong>nenhum dado real ou PII</strong> entra no documento.
               </p>
             </div>
           </li>
@@ -1362,9 +1362,8 @@
             </div>
             <ul class="card-list">
               <li>Abra o painel <strong>Payload: 0 linhas brutas · JSON</strong> no Drawer para conferir exatamente o que será enviado antes de clicar em Enviar.</li>
-              <li>Use os 4 atalhos contextuais: <strong>Explicar &amp; Corrigir Achados</strong>, <strong>Text-to-SQL</strong>, <strong>Sugerir DQ &amp; dbt</strong> e <strong>Resumo para PR / Slack</strong>.</li>
-              <li>As respostas renderizam formatadas em <strong>Markdown</strong> (títulos, listas, tabelas GFM e blocos de código copiáveis) com botão <strong><code>Markdown / Texto</code></strong> para alternar para texto bruto a qualquer momento.</li>
-              <li>Qualquer bloco SQL retornado traz botões 1-clique para abrir direto no <strong>SQL Workbench</strong> ou auditar em <strong>JOINs &amp; Linter</strong>.</li>
+              <li><strong>Streaming token-a-token &amp; Botão "Perguntar à IA" (v0.5.0):</strong> respostas aparecem em tempo real em todos os 5 provedores com botão <strong>Parar</strong> para cancelar a qualquer momento, e cada achado crítico em <strong>Raio-X, JOINs/Linter, Temporal/SCD2, ER/Star e Projetos dbt</strong> possui botão 1-clique para abrir o Drawer já contextualizado.</li>
+              <li>As respostas renderizam formatadas em <strong>Markdown</strong> (títulos, listas, tabelas GFM e blocos de código copiáveis) com botão <strong><code>Markdown / Texto</code></strong> para alternar para texto bruto e botões 1-clique para abrir SQL no <strong>SQL Workbench</strong> ou auditar em <strong>JOINs &amp; Linter</strong>.</li>
             </ul>
           </div>
         </div>
@@ -1497,7 +1496,7 @@ dataaudit lint query.sql --source orders=orders.parquet --join-audit</code></pre
       </section>
 
       <footer>
-        <span>DataAudit <strong>v0.4.0</strong> · Guia de Uso Offline</span>
+        <span>DataAudit <strong>v0.5.0</strong> · Guia de Uso Online &amp; Offline</span>
         <span>
           <a href="architecture.html">Documentação Técnica &amp; Arquitetura →</a>
           ·

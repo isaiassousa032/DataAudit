@@ -1,16 +1,23 @@
 import { useCallback, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  Check,
   ChevronDown,
   ChevronRight,
   Clock,
   Database,
+  Download,
+  FileCode2,
+  FileSpreadsheet,
   History,
+  Loader2,
   Play,
+  Plus,
   RefreshCw,
   Square,
   Table2,
   Trash2,
+  X,
   Zap,
 } from 'lucide-react';
 import { SplitWorkspace } from '@/app/layout/SplitWorkspace';
@@ -23,6 +30,7 @@ import {
   quoteSqlIdentifier,
   type QueryExecutionResult,
 } from '@/core/engine';
+import { exportSqlQueryResult, type SqlExportFormat } from '@/core/exporters';
 import { clearQueryHistory, db, recordQueryHistory } from '@/core/storage';
 import { Badge, Button } from '@/shared/ui';
 import { ResultGrid } from './ResultGrid';
@@ -35,23 +43,41 @@ function formatSqlTableRef(tableName: string): string {
   return quoteSqlIdentifier(tableName);
 }
 
+interface TabRunState {
+  result: QueryExecutionResult | null;
+  errorMessage: string | null;
+  wasCancelled: boolean;
+  executedSql: string;
+}
+
 export function SqlWorkbenchWorkspace() {
   const {
     tables,
     engineSnapshot,
+    workbenchTabs,
+    activeWorkbenchTabId,
     workbenchSql,
     setWorkbenchSql,
+    addWorkbenchTab,
+    closeWorkbenchTab,
+    setActiveWorkbenchTab,
+    renameWorkbenchTab,
     openSqlInJoinAudit,
     preferences,
     refreshCatalog,
   } = useAuditStore();
 
-  const [result, setResult] = useState<QueryExecutionResult | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [wasCancelled, setWasCancelled] = useState(false);
+  const [tabStates, setTabStates] = useState<Record<string, TabRunState>>({});
   const [running, setRunning] = useState(false);
   const [activeBottomTab, setActiveBottomTab] = useState<'results' | 'history'>('results');
   const [expandedTables, setExpandedTables] = useState<Record<string, boolean>>({});
+  const [editingTabId, setEditingTabId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
+  const [exportingFormat, setExportingFormat] = useState<SqlExportFormat | null>(null);
+  const [exportFeedback, setExportFeedback] = useState<{
+    tone: 'ok' | 'error';
+    text: string;
+  } | null>(null);
   const activeRequestIdRef = useRef<string | null>(null);
 
   const queryHistory = useLiveQuery(
@@ -59,23 +85,41 @@ export function SqlWorkbenchWorkspace() {
     []
   );
 
+  const activeTab = workbenchTabs.find((t) => t.id === activeWorkbenchTabId) ?? workbenchTabs[0];
+  const currentTabState = tabStates[activeWorkbenchTabId] ?? {
+    result: null,
+    errorMessage: null,
+    wasCancelled: false,
+    executedSql: '',
+  };
+
   const runtimeLabel =
     engineSnapshot.runtime === 'electron-native'
       ? `DuckDB Nativo ${engineSnapshot.duckdbVersion ?? ''}`.trim()
       : `DuckDB-Wasm (${engineSnapshot.bundleKind ?? 'wasm'})`;
+
+  const updateCurrentTabState = useCallback((tabId: string, next: TabRunState) => {
+    setTabStates((prev) => ({ ...prev, [tabId]: next }));
+  }, []);
 
   const runSql = useCallback(
     async (overrideSql?: string) => {
       const sqlToRun = (overrideSql ?? workbenchSql).trim();
       if (!sqlToRun || running) return;
 
+      const targetTabId = activeWorkbenchTabId;
       const engine = getDataEngine();
       const requestId = `wb_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       activeRequestIdRef.current = requestId;
 
       setRunning(true);
-      setErrorMessage(null);
-      setWasCancelled(false);
+      setExportFeedback(null);
+      updateCurrentTabState(targetTabId, {
+        result: currentTabState.result,
+        errorMessage: null,
+        wasCancelled: false,
+        executedSql: sqlToRun,
+      });
       setActiveBottomTab('results');
       const startedAt = performance.now();
 
@@ -85,7 +129,12 @@ export function SqlWorkbenchWorkspace() {
           timeoutMs: preferences.queryTimeoutMs,
           maxRows: preferences.maxPreviewRows,
         });
-        setResult(execResult);
+        updateCurrentTabState(targetTabId, {
+          result: execResult,
+          errorMessage: null,
+          wasCancelled: false,
+          executedSql: sqlToRun,
+        });
 
         await recordQueryHistory({
           sql: sqlToRun,
@@ -102,8 +151,12 @@ export function SqlWorkbenchWorkspace() {
       } catch (err) {
         const elapsed = Math.round((performance.now() - startedAt) * 100) / 100;
         if (err instanceof QueryCancelledError) {
-          setWasCancelled(true);
-          setResult(null);
+          updateCurrentTabState(targetTabId, {
+            result: null,
+            errorMessage: null,
+            wasCancelled: true,
+            executedSql: sqlToRun,
+          });
           await recordQueryHistory({
             sql: sqlToRun,
             executedAt: new Date().toISOString(),
@@ -112,8 +165,12 @@ export function SqlWorkbenchWorkspace() {
             status: 'cancelled',
           });
         } else if (err instanceof QueryTimeoutError) {
-          setErrorMessage(err.message);
-          setResult(null);
+          updateCurrentTabState(targetTabId, {
+            result: null,
+            errorMessage: err.message,
+            wasCancelled: false,
+            executedSql: sqlToRun,
+          });
           await recordQueryHistory({
             sql: sqlToRun,
             executedAt: new Date().toISOString(),
@@ -124,8 +181,12 @@ export function SqlWorkbenchWorkspace() {
           });
         } else {
           const msg = err instanceof Error ? err.message : String(err);
-          setErrorMessage(msg);
-          setResult(null);
+          updateCurrentTabState(targetTabId, {
+            result: null,
+            errorMessage: msg,
+            wasCancelled: false,
+            executedSql: sqlToRun,
+          });
           await recordQueryHistory({
             sql: sqlToRun,
             executedAt: new Date().toISOString(),
@@ -141,13 +202,51 @@ export function SqlWorkbenchWorkspace() {
       }
     },
     [
+      activeWorkbenchTabId,
+      currentTabState.result,
       workbenchSql,
       running,
       preferences.queryTimeoutMs,
       preferences.maxPreviewRows,
       refreshCatalog,
+      updateCurrentTabState,
     ]
   );
+
+  const handleExport = async (format: SqlExportFormat) => {
+    if (!currentTabState.result || exportingFormat) return;
+    setExportingFormat(format);
+    setExportFeedback(null);
+    try {
+      const engine = getDataEngine();
+      const baseName = (activeTab?.title ?? 'resultado')
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '_');
+      const outcome = await exportSqlQueryResult({
+        engine,
+        sql: currentTabState.executedSql || workbenchSql,
+        result: currentTabState.result,
+        format,
+        baseName,
+      });
+      if (outcome.saved) {
+        setExportFeedback({
+          tone: 'ok',
+          text: `Exportado .${format} (${outcome.rowCount.toLocaleString('pt-BR')} linhas${
+            outcome.usedNativeCopy ? ' · DuckDB COPY' : ''
+          })`,
+        });
+        setTimeout(() => setExportFeedback(null), 4000);
+      }
+    } catch (err) {
+      setExportFeedback({
+        tone: 'error',
+        text: err instanceof Error ? err.message : `Falha ao exportar .${format}.`,
+      });
+    } finally {
+      setExportingFormat(null);
+    }
+  };
 
   const handleCancel = async () => {
     const reqId = activeRequestIdRef.current;
@@ -162,6 +261,14 @@ export function SqlWorkbenchWorkspace() {
 
   const insertSnippet = (snippet: string) => {
     setWorkbenchSql(workbenchSql.trim() ? `${workbenchSql.trimEnd()}\n${snippet}` : snippet);
+  };
+
+  const commitRename = () => {
+    if (editingTabId && editingTitle.trim()) {
+      renameWorkbenchTab(editingTabId, editingTitle.trim());
+    }
+    setEditingTabId(null);
+    setEditingTitle('');
   };
 
   const schemaSidebar = (
@@ -280,9 +387,131 @@ export function SqlWorkbenchWorkspace() {
 
   const editorAndOutput = (
     <div className="h-full flex flex-col overflow-hidden bg-canvas">
+      {/* Barra de Múltiplas Abas SQL — estilo guias modernas VS Code */}
+      <div className="relative bg-[var(--da-tabstrip-bg)] shrink-0 select-none">
+        {/* Linha inferior contínua sob as abas inativas */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-border-subtle z-0" />
+
+        <div className="relative flex items-end gap-0.5 px-2.5 pt-1.5 overflow-x-auto">
+          {workbenchTabs.map((tab) => {
+            const isActive = tab.id === activeWorkbenchTabId;
+            const isEditing = editingTabId === tab.id;
+            return (
+              <div
+                key={tab.id}
+                onClick={() => setActiveWorkbenchTab(tab.id)}
+                onDoubleClick={() => {
+                  setEditingTabId(tab.id);
+                  setEditingTitle(tab.title);
+                }}
+                className={`group relative inline-flex items-center gap-2 shrink-0 cursor-pointer transition-colors max-w-[210px] ${
+                  isActive
+                    ? 'z-10 h-[34px] px-3 rounded-t-[10px] bg-surface border border-b-0 border-border-subtle text-ink-primary font-medium'
+                    : 'z-[1] h-[32px] mb-[1px] px-3 rounded-t-[8px] bg-transparent text-ink-secondary hover:text-ink-primary hover:bg-surface/45'
+                }`}
+                title="Duplo clique para renomear aba"
+              >
+                {/* Curvas côncavas inferiores (estilo guias VS Code modernas) */}
+                {isActive && (
+                  <>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 8 8"
+                      className="pointer-events-none absolute -left-[8px] bottom-0 w-2 h-2"
+                    >
+                      <path d="M8 0 A8 8 0 0 1 0 8 L8 8 Z" fill="var(--color-surface)" />
+                      <path
+                        d="M7.5 0 A7.5 7.5 0 0 1 0 7.5"
+                        fill="none"
+                        stroke="var(--color-border-subtle)"
+                        strokeWidth="1"
+                      />
+                    </svg>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 8 8"
+                      className="pointer-events-none absolute -right-[8px] bottom-0 w-2 h-2"
+                    >
+                      <path d="M0 0 A8 8 0 0 0 8 8 L0 8 Z" fill="var(--color-surface)" />
+                      <path
+                        d="M0.5 0 A7.5 7.5 0 0 0 8 7.5"
+                        fill="none"
+                        stroke="var(--color-border-subtle)"
+                        strokeWidth="1"
+                      />
+                    </svg>
+                  </>
+                )}
+
+                <FileCode2
+                  className={`w-3.5 h-3.5 shrink-0 transition-colors ${
+                    isActive
+                      ? 'text-info'
+                      : 'text-ink-muted group-hover:text-info/80'
+                  }`}
+                />
+
+                {isEditing ? (
+                  <input
+                    type="text"
+                    autoFocus
+                    value={editingTitle}
+                    onChange={(e) => setEditingTitle(e.target.value)}
+                    onBlur={commitRename}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') commitRename();
+                      if (e.key === 'Escape') {
+                        setEditingTabId(null);
+                        setEditingTitle('');
+                      }
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-24 bg-inset border border-border-strong rounded px-1.5 py-0 text-xs text-ink-primary focus:outline-none"
+                  />
+                ) : (
+                  <span className="truncate text-[12px] leading-none">{tab.title}</span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setTabStates((prev) => {
+                      const next = { ...prev };
+                      delete next[tab.id];
+                      return next;
+                    });
+                    closeWorkbenchTab(tab.id);
+                  }}
+                  className={`p-0.5 rounded-md hover:bg-elevated text-ink-muted hover:text-ink-primary transition-opacity cursor-pointer shrink-0 ${
+                    isActive
+                      ? 'opacity-75 hover:opacity-100'
+                      : 'opacity-0 group-hover:opacity-80 hover:!opacity-100'
+                  }`}
+                  title="Fechar aba"
+                  aria-label={`Fechar ${tab.title}`}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => addWorkbenchTab()}
+            className="relative z-[1] h-7 w-7 mb-1 ml-1 rounded-md hover:bg-surface/70 text-ink-muted hover:text-ink-primary inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+            title="Nova aba SQL"
+            aria-label="Nova aba SQL"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
       {/* Toolbar SQL */}
       <div className="px-3 py-2 border-b border-border-subtle bg-surface flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="primary"
             size="sm"
@@ -313,7 +542,7 @@ export function SqlWorkbenchWorkspace() {
           </Button>
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] font-mono text-ink-muted">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-ink-muted">
           <Badge tone="neutral">Limite UI: {preferences.maxPreviewRows.toLocaleString('pt-BR')}</Badge>
           <Badge tone="neutral">Timeout: {(preferences.queryTimeoutMs / 1000).toFixed(0)}s</Badge>
           <Button
@@ -351,7 +580,7 @@ WHERE (a.range * 31 + b.range * 17) % 97 = 0;`;
           }
           second={
             <div className="h-full flex flex-col overflow-hidden bg-canvas">
-              <div className="px-3 py-1.5 border-b border-border-subtle bg-surface flex items-center justify-between shrink-0">
+              <div className="px-3 py-1.5 border-b border-border-subtle bg-surface flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -378,6 +607,70 @@ WHERE (a.range * 31 + b.range * 17) % 97 = 0;`;
                   </button>
                 </div>
 
+                {/* Ações de Exportação direta (.csv / .xlsx / .parquet) */}
+                {activeBottomTab === 'results' && currentTabState.result && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {exportFeedback && (
+                      <span
+                        className={`text-[11px] font-mono inline-flex items-center gap-1 ${
+                          exportFeedback.tone === 'ok' ? 'text-ok' : 'text-danger'
+                        }`}
+                      >
+                        {exportFeedback.tone === 'ok' && <Check className="w-3 h-3" />}
+                        {exportFeedback.text}
+                      </span>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon={
+                        exportingFormat === 'csv' ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Download className="w-3 h-3" />
+                        )
+                      }
+                      disabled={Boolean(exportingFormat)}
+                      onClick={() => void handleExport('csv')}
+                      title="Exportar resultado para CSV (UTF-8)"
+                    >
+                      CSV
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon={
+                        exportingFormat === 'xlsx' ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <FileSpreadsheet className="w-3 h-3" />
+                        )
+                      }
+                      disabled={Boolean(exportingFormat)}
+                      onClick={() => void handleExport('xlsx')}
+                      title="Exportar resultado para Excel (.xlsx) 100% offline"
+                    >
+                      XLSX
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon={
+                        exportingFormat === 'parquet' ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Download className="w-3 h-3" />
+                        )
+                      }
+                      disabled={Boolean(exportingFormat)}
+                      onClick={() => void handleExport('parquet')}
+                      title="Exportar resultado completo via DuckDB COPY TO Parquet"
+                    >
+                      Parquet
+                    </Button>
+                  </div>
+                )}
+
                 {activeBottomTab === 'history' && (queryHistory?.length ?? 0) > 0 && (
                   <Button
                     size="sm"
@@ -393,9 +686,9 @@ WHERE (a.range * 31 + b.range * 17) % 97 = 0;`;
               <div className="flex-1 min-h-0 overflow-hidden">
                 {activeBottomTab === 'results' ? (
                   <ResultGrid
-                    result={result}
-                    errorMessage={errorMessage}
-                    wasCancelled={wasCancelled}
+                    result={currentTabState.result}
+                    errorMessage={currentTabState.errorMessage}
+                    wasCancelled={currentTabState.wasCancelled}
                     isLoading={running}
                     runtimeLabel={runtimeLabel}
                   />

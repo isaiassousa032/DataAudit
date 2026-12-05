@@ -22,6 +22,7 @@ import type {
   AiCompletionResponse,
   AiOllamaTagsResponse,
   AiProviderKeyStatus,
+  AiStreamEvent,
 } from '@/core/types/ai';
 
 export type WorkerCommand =
@@ -119,6 +120,22 @@ export interface SaveTextFileOptions {
   filters?: NativeDialogFilter[];
 }
 
+export interface SaveBinaryFileOptions {
+  defaultPath?: string;
+  data: Uint8Array;
+  filters?: NativeDialogFilter[];
+}
+
+export interface PickSavePathOptions {
+  defaultPath?: string;
+  filters?: NativeDialogFilter[];
+}
+
+export interface PrintHtmlToPdfOptions {
+  defaultPath?: string;
+  html: string;
+}
+
 /**
  * Ponte tipada exposta via Electron contextBridge em window.dataAuditBridge.
  */
@@ -144,6 +161,9 @@ export interface ElectronDataAuditBridge {
   scanDbtProjectFolder(dirPath: string): Promise<DbtProjectScanResult>;
   getPathForFile(file: File): string;
   saveTextFile(options: SaveTextFileOptions): Promise<{ saved: boolean; filePath?: string }>;
+  saveBinaryFile(options: SaveBinaryFileOptions): Promise<{ saved: boolean; filePath?: string }>;
+  pickSavePath(options: PickSavePathOptions): Promise<string | null>;
+  printHtmlToPdf(options: PrintHtmlToPdfOptions): Promise<{ saved: boolean; filePath?: string }>;
 
   /** Conectores Externos READ-ONLY & Cofre Criptografado (safeStorage) */
   listConnectorProfiles(): Promise<ExternalConnectorProfile[]>;
@@ -159,4 +179,7 @@ export interface ElectronDataAuditBridge {
   deleteAiProviderKey(provider: AiCloudProviderKind): Promise<AiProviderKeyStatus>;
   listOllamaModels(baseUrl: string): Promise<AiOllamaTagsResponse>;
   runAiCompletion(request: AiCompletionRequest): Promise<AiCompletionResponse>;
+  startAiStream(streamId: string, request: AiCompletionRequest): Promise<void>;
+  cancelAiStream(streamId: string): Promise<boolean>;
+  onAiStreamEvent(listener: (event: AiStreamEvent) => void): () => void;
 }

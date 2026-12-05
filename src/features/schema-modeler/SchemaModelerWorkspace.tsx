@@ -19,6 +19,7 @@ import {
   AlertTriangle,
   ArrowDownUp,
   ArrowLeftRight,
+  Bot,
   Check,
   CheckCircle2,
   Code2,
@@ -162,6 +163,7 @@ function SchemaModelerInner() {
     preferences,
     refreshCatalog,
     openInvestigationSql,
+    openAiWithPrompt,
   } = useAuditStore();
   const { fitView } = useReactFlow();
 
@@ -870,10 +872,17 @@ function SchemaModelerInner() {
                                 ? 'amber'
                                 : 'cyan';
                           return (
-                            <button
+                            <div
                               key={finding.id}
-                              type="button"
+                              role="button"
+                              tabIndex={0}
                               onClick={() => handleFocusFinding(finding)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  handleFocusFinding(finding);
+                                }
+                              }}
                               className={`w-full text-left rounded-xl border p-3 space-y-1.5 transition-all cursor-pointer ${
                                 isFocused
                                   ? 'bg-elevated border-ink-primary shadow-[var(--da-shadow-card)]'
@@ -918,11 +927,28 @@ function SchemaModelerInner() {
                                     </code>
                                   ))}
                                 </div>
-                                <span className="font-mono text-[9px] text-ink-muted">
-                                  {finding.ruleId}
-                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-mono text-[9px] text-ink-muted">
+                                    {finding.ruleId}
+                                  </span>
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    className="h-6 px-2 text-[10px]"
+                                    icon={<Bot className="w-3 h-3" />}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openAiWithPrompt(
+                                        `No Linter de Modelagem ER/Star Schema (regra ${finding.ruleId} · ${finding.severity.toUpperCase()}): "${finding.title}". Tabelas afetadas: ${finding.affectedTables.join(', ') || 'modelo geral'}. Detalhe: ${finding.detail}. Recomendação: ${finding.recommendation}. Proponha um plano de refatoração dimensional (DDL/dbt) mantendo performance de BI.`,
+                                        { autoSend: true }
+                                      );
+                                    }}
+                                  >
+                                    IA
+                                  </Button>
+                                </div>
                               </div>
-                            </button>
+                            </div>
                           );
                         })}
                       </div>
@@ -1158,15 +1184,31 @@ function SchemaModelerInner() {
                               órfã: {(fk.orphanRatio * 100).toFixed(1)}%
                             </span>
                             {fk.status === 'fail' && (
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                className="h-6 px-2 text-[10px]"
-                                icon={<Code2 className="w-3 h-3" />}
-                                onClick={() => openInvestigationSql(fk.investigationSql)}
-                              >
-                                SQL
-                              </Button>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  className="h-6 px-2 text-[10px]"
+                                  icon={<Bot className="w-3 h-3" />}
+                                  onClick={() =>
+                                    openAiWithPrompt(
+                                      `A validação runtime de integridade referencial no DuckDB detectou ${fk.orphanRowCount} registro(s) órfão(s) (${(fk.orphanRatio * 100).toFixed(1)}%) na FK ${fk.fromTable}.${fk.fromColumn} -> ${fk.toTable}.${fk.toColumn}. Como tratar esses órfãos em um Data Warehouse (ex.: membro desconhecido SK=-1, quarentena ou correção de carga)?`,
+                                      { autoSend: true }
+                                    )
+                                  }
+                                >
+                                  IA
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  className="h-6 px-2 text-[10px]"
+                                  icon={<Code2 className="w-3 h-3" />}
+                                  onClick={() => openInvestigationSql(fk.investigationSql)}
+                                >
+                                  SQL
+                                </Button>
+                              </div>
                             )}
                           </div>
                         )}

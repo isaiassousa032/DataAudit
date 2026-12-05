@@ -103,3 +103,8 @@ export interface AiOllamaTagsResponse {
 }
 
 export type AiProviderKeyStatus = Record<AiCloudProviderKind, boolean>;
+
+export type AiStreamEvent =
+  | { streamId: string; type: 'delta'; text: string }
+  | { streamId: string; type: 'done'; response: AiCompletionResponse }
+  | { streamId: string; type: 'error'; error: string };

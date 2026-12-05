@@ -16,6 +16,7 @@ import {
   Settings2,
   ShieldCheck,
   Sparkles,
+  Square,
   Trash2,
   X,
 } from 'lucide-react';
@@ -25,7 +26,7 @@ import {
   buildSystemPromptForTask,
   fetchOllamaModels,
   getAiKeyStatus,
-  runAiAssistantCompletion,
+  runAiAssistantStream,
 } from '@/core/ai';
 import type {
   AiChatMessage,
@@ -72,6 +73,7 @@ export function AiAssistantDrawer() {
     aiDrawerOpen,
     setAiDrawerOpen,
     aiPendingPrompt,
+    aiPendingAutoSend,
     clearAiPendingPrompt,
     activeView,
     selectedTableName,
@@ -99,6 +101,8 @@ export function AiAssistantDrawer() {
   );
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
   const [cloudKeyStatus, setCloudKeyStatus] = useState<AiProviderKeyStatus | null>(null);
+  const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
+  const activeStreamCancelRef = useRef<(() => void) | null>(null);
   const listEndRef = useRef<HTMLDivElement | null>(null);
 
   const checkOllamaHealth = useCallback(async () => {
@@ -125,13 +129,6 @@ export function AiAssistantDrawer() {
       void getAiKeyStatus().then(setCloudKeyStatus);
     }
   }, [aiDrawerOpen, activeView, preferences.privacyMode, preferences.aiProvider, checkOllamaHealth]);
-
-  useEffect(() => {
-    if (aiPendingPrompt) {
-      setInput(aiPendingPrompt);
-      clearAiPendingPrompt();
-    }
-  }, [aiPendingPrompt, clearAiPendingPrompt]);
 
   useEffect(() => {
     listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -176,6 +173,11 @@ export function AiAssistantDrawer() {
     return undefined;
   }, [effectiveProvider, preferences.aiOllamaUrl, preferences.aiOpenAiBaseUrl]);
 
+  const handleStopStream = useCallback(() => {
+    activeStreamCancelRef.current?.();
+    activeStreamCancelRef.current = null;
+  }, []);
+
   const handleSend = useCallback(
     async (promptOverride?: string, taskOverride?: AiTaskPreset) => {
       const text = (promptOverride ?? input).trim();
@@ -191,12 +193,23 @@ export function AiAssistantDrawer() {
         content: text,
         createdAt: new Date().toISOString(),
       };
+      const assistantMsgId = `a_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+      const placeholderAssistant: AiChatMessage = {
+        id: assistantMsgId,
+        role: 'assistant',
+        content: '',
+        createdAt: new Date().toISOString(),
+        provider: effectiveProvider,
+        model: effectiveModel,
+      };
+
       const nextHistory = messages.map((m) => ({ role: m.role, content: m.content }));
-      setMessages((prev) => [...prev, userMsg]);
+      setMessages((prev) => [...prev, userMsg, placeholderAssistant]);
+      setStreamingMsgId(assistantMsgId);
       if (!promptOverride) setInput('');
 
-      try {
-        const res = await runAiAssistantCompletion({
+      const handle = runAiAssistantStream(
+        {
           privacyMode: preferences.privacyMode,
           provider: effectiveProvider,
           model: effectiveModel,
@@ -205,24 +218,48 @@ export function AiAssistantDrawer() {
           userPrompt: text,
           metadataEnvelope,
           history: nextHistory,
-        });
+        },
+        {
+          onDelta: (chunk) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantMsgId ? { ...m, content: m.content + chunk } : m
+              )
+            );
+          },
+          onDone: (res) => {
+            activeStreamCancelRef.current = null;
+            setStreamingMsgId(null);
+            setSending(false);
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantMsgId
+                  ? {
+                      ...m,
+                      content: res.content,
+                      extractedSql: res.extractedSql,
+                      provider: res.provider,
+                      model: res.model,
+                      latencyMs: res.latencyMs,
+                    }
+                  : m
+              )
+            );
+          },
+          onError: (err) => {
+            activeStreamCancelRef.current = null;
+            setStreamingMsgId(null);
+            setSending(false);
+            // Remove bolha vazia se nenhum token chegou antes do erro
+            setMessages((prev) =>
+              prev.filter((m) => !(m.id === assistantMsgId && m.content.trim() === ''))
+            );
+            setErrorMsg(err.message || 'Falha ao consultar o Assistente IA.');
+          },
+        }
+      );
 
-        const assistantMsg: AiChatMessage = {
-          id: `a_${Date.now()}`,
-          role: 'assistant',
-          content: res.content,
-          createdAt: new Date().toISOString(),
-          extractedSql: res.extractedSql,
-          provider: res.provider,
-          model: res.model,
-          latencyMs: res.latencyMs,
-        };
-        setMessages((prev) => [...prev, assistantMsg]);
-      } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : 'Falha ao consultar o Assistente IA.');
-      } finally {
-        setSending(false);
-      }
+      activeStreamCancelRef.current = handle.cancel;
     },
     [
       activeTask,
@@ -236,6 +273,26 @@ export function AiAssistantDrawer() {
       sending,
     ]
   );
+
+  useEffect(() => {
+    if (!aiPendingPrompt) return;
+    const prompt = aiPendingPrompt;
+    const shouldAutoSend = aiPendingAutoSend && preferences.privacyMode !== 'offline_only';
+    clearAiPendingPrompt();
+    if (shouldAutoSend && !sending) {
+      setActiveTask('explain_and_fix');
+      void handleSend(prompt, 'explain_and_fix');
+    } else {
+      setInput(prompt);
+    }
+  }, [
+    aiPendingAutoSend,
+    aiPendingPrompt,
+    clearAiPendingPrompt,
+    handleSend,
+    preferences.privacyMode,
+    sending,
+  ]);
 
   const handleCopy = async (id: string, text: string) => {
     await navigator.clipboard.writeText(text);
@@ -577,7 +634,12 @@ export function AiAssistantDrawer() {
                     </div>
                   </div>
 
-                  {msg.role === 'assistant' && renderMarkdown ? (
+                  {msg.role === 'assistant' && !msg.content && msg.id === streamingMsgId ? (
+                    <div className="text-[11px] font-mono text-ink-muted flex items-center gap-1.5 py-0.5">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span>Aguardando tokens...</span>
+                    </div>
+                  ) : msg.role === 'assistant' && renderMarkdown ? (
                     <MarkdownMessage content={msg.content} onRunSql={openInvestigationSql} />
                   ) : (
                     <div className="text-[11.5px] text-ink-primary whitespace-pre-wrap leading-relaxed break-words">
@@ -611,9 +673,24 @@ export function AiAssistantDrawer() {
               ))}
 
               {sending && (
-                <div className="rounded-xl border border-border-subtle bg-canvas p-3 flex items-center gap-2 text-xs text-ink-secondary">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                  <span>Consultando {effectiveModel} (Metadata-Only)...</span>
+                <div className="rounded-xl border border-border-subtle bg-canvas px-3 py-2 flex items-center justify-between gap-2 text-xs text-ink-secondary">
+                  <span className="inline-flex items-center gap-2 min-w-0 truncate">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    <span className="truncate">
+                      {streamingMsgId
+                        ? `Recebendo tokens de ${effectiveModel}...`
+                        : `Consultando ${effectiveModel} (Metadata-Only)...`}
+                    </span>
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="h-6 px-2 text-[10px] shrink-0"
+                    icon={<Square className="w-2.5 h-2.5" />}
+                    onClick={handleStopStream}
+                  >
+                    Parar
+                  </Button>
                 </div>
               )}
 
