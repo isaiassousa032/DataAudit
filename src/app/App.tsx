@@ -9,6 +9,7 @@ import { SettingsWorkspace } from '@/features/settings/SettingsWorkspace';
 import { SourcesWorkspace } from '@/features/sources/SourcesWorkspace';
 import { SqlWorkbenchWorkspace } from '@/features/sql-workbench';
 import { TableAuditWorkspace } from '@/features/table-audit';
+import { TemporalScd2Workspace } from '@/features/temporal-scd2';
 
 export function App() {
   const activeView = useAuditStore((s) => s.activeView);
@@ -94,6 +95,7 @@ export function App() {
       {activeView === 'joins' && <JoinAuditWorkspace />}
       {activeView === 'dq' && <DqContractsWorkspace />}
       {activeView === 'diff' && <DiffReconciliationWorkspace />}
+      {activeView === 'temporal' && <TemporalScd2Workspace />}
       {activeView === 'settings' && <SettingsWorkspace />}
     </AppShell>
   );

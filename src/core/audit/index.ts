@@ -10,3 +10,5 @@ export * from './dqContractEngine';
 export * from './schemaDriftEngine';
 export * from './batchDiffEngine';
 export * from './reconciliationEngine';
+export * from './temporalCompletenessEngine';
+export * from './scd2AuditEngine';

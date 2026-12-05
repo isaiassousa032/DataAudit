@@ -104,6 +104,63 @@ async function generateParquetFixtures(conn) {
     SELECT * FROM recon_bronze WHERE order_id <> 5;
   `);
   await conn.run(`COPY recon_gold TO '${reconGoldPath}' (FORMAT PARQUET, COMPRESSION ZSTD);`);
+
+  // Fase 2B fixtures: Completude Temporal + SCD Tipo 2 (dirty & clean baselines)
+  const temporalGapsPath = posixPath(path.join(outDir, 'daily_revenue_gaps.parquet'));
+  const scd2DirtyPath = posixPath(path.join(outDir, 'dim_customers_scd2_dirty.parquet'));
+  const scd2CleanPath = posixPath(path.join(outDir, 'dim_customers_scd2_clean.parquet'));
+
+  await conn.run(`
+    CREATE OR REPLACE TABLE daily_revenue_gaps AS
+    WITH normal_days AS (
+      SELECT
+        CAST(gs.d AS DATE) AS event_date,
+        CASE WHEN (r.i % 2 = 0) THEN 'SP' ELSE 'RJ' END AS store_uf,
+        (100.0 + r.i * 15.5)::DOUBLE AS revenue
+      FROM generate_series(DATE '2026-01-01', DATE '2026-01-16', INTERVAL 1 DAY) AS gs(d)
+      CROSS JOIN range(10) AS r(i)
+      WHERE CAST(gs.d AS DATE) NOT IN (DATE '2026-01-06', DATE '2026-01-07', DATE '2026-01-08')
+        AND NOT (CAST(gs.d AS DATE) = DATE '2026-01-12' AND r.i > 0)
+    )
+    SELECT * FROM normal_days
+    UNION ALL
+    SELECT DATE '1970-01-01', 'SP', 50.0
+    UNION ALL
+    SELECT DATE '1970-01-01', 'RJ', 40.0
+    UNION ALL
+    SELECT DATE '2030-05-01', 'SP', 999.0
+    UNION ALL
+    SELECT DATE '2099-12-31', 'SP', 120.0;
+  `);
+  await conn.run(`COPY daily_revenue_gaps TO '${temporalGapsPath}' (FORMAT PARQUET, COMPRESSION ZSTD);`);
+
+  await conn.run(`
+    CREATE OR REPLACE TABLE dim_customers_scd2_dirty AS
+    SELECT * FROM (VALUES
+      ('C001', 'Ana Silva',   'Bronze', TIMESTAMP '2025-01-01 00:00:00', TIMESTAMP '2025-06-01 00:00:00', FALSE),
+      ('C001', 'Ana Silva',   'Gold',   TIMESTAMP '2025-06-01 00:00:00', NULL::TIMESTAMP,                 TRUE),
+      ('C002', 'Bruno Costa', 'Silver', TIMESTAMP '2025-01-01 00:00:00', TIMESTAMP '2025-06-15 00:00:00', FALSE),
+      ('C002', 'Bruno Costa', 'Gold',   TIMESTAMP '2025-06-01 00:00:00', NULL::TIMESTAMP,                 TRUE),
+      ('C003', 'Carla Dias',  'Basic',  TIMESTAMP '2025-01-01 00:00:00', TIMESTAMP '2025-03-01 00:00:00', FALSE),
+      ('C003', 'Carla Dias',  'Pro',    TIMESTAMP '2025-03-15 00:00:00', NULL::TIMESTAMP,                 TRUE),
+      ('C004', 'Diego Lima',  'Basic',  TIMESTAMP '2025-05-10 00:00:00', TIMESTAMP '2025-05-01 00:00:00', TRUE),
+      ('C005', 'Eva Souza',   'Pro',    TIMESTAMP '2025-02-01 00:00:00', NULL::TIMESTAMP,                 TRUE),
+      ('C005', 'Eva Souza',   'VIP',    TIMESTAMP '2025-02-01 00:00:00', NULL::TIMESTAMP,                 TRUE)
+    ) AS t(customer_id, customer_name, tier, valid_from, valid_to, is_current);
+  `);
+  await conn.run(`COPY dim_customers_scd2_dirty TO '${scd2DirtyPath}' (FORMAT PARQUET, COMPRESSION ZSTD);`);
+
+  await conn.run(`
+    CREATE OR REPLACE TABLE dim_customers_scd2_clean AS
+    SELECT * FROM (VALUES
+      ('C001', 'Ana Silva',   'Bronze', TIMESTAMP '2025-01-01 00:00:00', TIMESTAMP '2025-06-01 00:00:00', FALSE),
+      ('C001', 'Ana Silva',   'Gold',   TIMESTAMP '2025-06-01 00:00:00', NULL::TIMESTAMP,                 TRUE),
+      ('C002', 'Bruno Costa', 'Silver', TIMESTAMP '2025-01-01 00:00:00', TIMESTAMP '2025-04-01 00:00:00', FALSE),
+      ('C002', 'Bruno Costa', 'Gold',   TIMESTAMP '2025-04-01 00:00:00', TIMESTAMP '2025-09-01 00:00:00', FALSE),
+      ('C002', 'Bruno Costa', 'VIP',    TIMESTAMP '2025-09-01 00:00:00', NULL::TIMESTAMP,                 TRUE)
+    ) AS t(customer_id, customer_name, tier, valid_from, valid_to, is_current);
+  `);
+  await conn.run(`COPY dim_customers_scd2_clean TO '${scd2CleanPath}' (FORMAT PARQUET, COMPRESSION ZSTD);`);
 }
 
 function generateCsvAndJsonFixtures() {

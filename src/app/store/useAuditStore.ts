@@ -24,6 +24,7 @@ export type ActiveWorkspaceView =
   | 'joins'
   | 'dq'
   | 'diff'
+  | 'temporal'
   | 'settings';
 
 interface AuditAppState {
@@ -39,6 +40,7 @@ interface AuditAppState {
   auditReportsByTable: Record<string, TableAuditReport>;
   auditLoadingTable: string | null;
   commandPaletteOpen: boolean;
+  temporalInitialTab: 'temporal' | 'scd2';
 
   setActiveView: (view: ActiveWorkspaceView) => void;
   setSelectedTableName: (tableName: string | null) => void;
@@ -51,6 +53,7 @@ interface AuditAppState {
   toggleSidebarCollapsed: () => Promise<void>;
   openSqlInJoinAudit: (sql: string) => void;
   openTableInDqContracts: (tableName: string) => void;
+  openTableInTemporalScd2: (tableName: string, tab?: 'temporal' | 'scd2') => void;
   openTableInWorkbench: (tableName: string, mode?: 'preview' | 'summarize') => void;
   openInvestigationSql: (sql: string) => void;
   openTableInXRay: (tableName: string) => Promise<void>;
@@ -100,6 +103,7 @@ export const useAuditStore = create<AuditAppState>((set, get) => {
     auditReportsByTable: {},
     auditLoadingTable: null,
     commandPaletteOpen: false,
+    temporalInitialTab: 'temporal',
 
     setActiveView: (view) => set({ activeView: view }),
     setSelectedTableName: (tableName) => set({ selectedTableName: tableName }),
@@ -122,6 +126,8 @@ export const useAuditStore = create<AuditAppState>((set, get) => {
     openSqlInJoinAudit: (sql) => set({ joinAuditSql: sql, activeView: 'joins' }),
     openTableInDqContracts: (tableName) =>
       set({ selectedTableName: tableName, activeView: 'dq' }),
+    openTableInTemporalScd2: (tableName, tab = 'temporal') =>
+      set({ selectedTableName: tableName, temporalInitialTab: tab, activeView: 'temporal' }),
     clearBannerError: () => set({ bannerError: null }),
 
     openTableInWorkbench: (tableName, mode = 'preview') => {
