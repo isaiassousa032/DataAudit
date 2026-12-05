@@ -21,14 +21,18 @@ describe('storage (preferences & Dexie query history)', () => {
     expect(prefs.redactSamplesInExports).toBe(true);
   });
 
-  it('persiste e valida preferências atualizadas', () => {
+  it('persiste e valida preferências atualizadas (incl. tema e sidebar)', () => {
     const updated = saveUserPreferences({
       memoryLimitMb: 8192,
       queryTimeoutMs: 60000,
       csvAllVarcharByDefault: true,
+      theme: 'light',
+      sidebarCollapsed: true,
     });
     expect(updated.memoryLimitMb).toBe(8192);
     expect(loadUserPreferences().csvAllVarcharByDefault).toBe(true);
+    expect(loadUserPreferences().theme).toBe('light');
+    expect(loadUserPreferences().sidebarCollapsed).toBe(true);
   });
 
   it('grava e limpa histórico SQL no IndexedDB (Dexie)', async () => {

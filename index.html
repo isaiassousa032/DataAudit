@@ -1,11 +1,26 @@
 <!doctype html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0D0E14" />
+    <meta name="theme-color" content="#0A0C10" />
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <title>DataAudit — Workbench Local-First de Auditoria de Dados</title>
+    <script>
+      (function () {
+        try {
+          var raw = window.localStorage.getItem('dataaudit:preferences:v1');
+          var theme = raw ? JSON.parse(raw).theme : 'dark';
+          var resolved = theme === 'light' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = resolved;
+          document.documentElement.classList.toggle('dark', resolved === 'dark');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', resolved === 'light' ? '#F6F8FB' : '#0A0C10');
+        } catch (e) {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
   </head>
   <body class="bg-canvas text-ink-primary antialiased">
     <div id="root"></div>

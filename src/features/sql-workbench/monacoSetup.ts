@@ -115,29 +115,55 @@ export function ensureMonacoConfigured(): void {
 
   loader.config({ monaco });
 
-  monaco.editor.defineTheme('dataaudit-obsidian', {
+  monaco.editor.defineTheme('dataaudit-dark', {
     base: 'vs-dark',
     inherit: true,
     rules: [
-      { token: 'keyword', foreground: '8BE9FD', fontStyle: 'bold' },
-      { token: 'operator.sql', foreground: 'FF79C6' },
-      { token: 'predefined.sql', foreground: '50FA7B' },
-      { token: 'string.sql', foreground: 'FFB86C' },
-      { token: 'number', foreground: 'F1FA8C' },
-      { token: 'comment', foreground: '6C7293', fontStyle: 'italic' },
-      { token: 'identifier', foreground: 'E6E9F4' },
+      { token: 'keyword', foreground: '38BDF8', fontStyle: 'bold' },
+      { token: 'operator.sql', foreground: 'F472B6' },
+      { token: 'predefined.sql', foreground: '34D399' },
+      { token: 'string.sql', foreground: 'FBBF24' },
+      { token: 'number', foreground: 'A78BFA' },
+      { token: 'comment', foreground: '64708A', fontStyle: 'italic' },
+      { token: 'identifier', foreground: 'EDF1F7' },
     ],
     colors: {
-      'editor.background': '#0A0B10',
-      'editor.foreground': '#E6E9F4',
-      'editorLineNumber.foreground': '#4B5070',
-      'editorLineNumber.activeForeground': '#8BE9FD',
-      'editor.lineHighlightBackground': '#13141F',
-      'editor.selectionBackground': '#2B3A55',
-      'editorCursor.foreground': '#8BE9FD',
-      'editorSuggestWidget.background': '#13141F',
-      'editorSuggestWidget.border': '#343852',
-      'editorSuggestWidget.selectedBackground': '#24273A',
+      'editor.background': '#07090D',
+      'editor.foreground': '#EDF1F7',
+      'editorLineNumber.foreground': '#475069',
+      'editorLineNumber.activeForeground': '#38BDF8',
+      'editor.lineHighlightBackground': '#10131A',
+      'editor.selectionBackground': '#1E3A5F',
+      'editorCursor.foreground': '#38BDF8',
+      'editorSuggestWidget.background': '#10131A',
+      'editorSuggestWidget.border': '#2E3548',
+      'editorSuggestWidget.selectedBackground': '#171B26',
+    },
+  });
+
+  monaco.editor.defineTheme('dataaudit-light', {
+    base: 'vs',
+    inherit: true,
+    rules: [
+      { token: 'keyword', foreground: '0284C7', fontStyle: 'bold' },
+      { token: 'operator.sql', foreground: 'DB2777' },
+      { token: 'predefined.sql', foreground: '059669' },
+      { token: 'string.sql', foreground: 'B45309' },
+      { token: 'number', foreground: '7C3AED' },
+      { token: 'comment', foreground: '64748B', fontStyle: 'italic' },
+      { token: 'identifier', foreground: '0F172A' },
+    ],
+    colors: {
+      'editor.background': '#F8FAFC',
+      'editor.foreground': '#0F172A',
+      'editorLineNumber.foreground': '#94A3B8',
+      'editorLineNumber.activeForeground': '#0284C7',
+      'editor.lineHighlightBackground': '#EEF2F7',
+      'editor.selectionBackground': '#BAE6FD',
+      'editorCursor.foreground': '#0284C7',
+      'editorSuggestWidget.background': '#FFFFFF',
+      'editorSuggestWidget.border': '#CBD5E1',
+      'editorSuggestWidget.selectedBackground': '#EDF1F7',
     },
   });
 

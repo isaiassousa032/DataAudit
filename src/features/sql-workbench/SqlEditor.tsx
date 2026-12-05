@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
 import type * as monacoEditor from 'monaco-editor/esm/vs/editor/editor.api';
+import { useAuditStore } from '@/app/store/useAuditStore';
 import type { TableSchemaInfo } from '@/core/engine';
 import { ensureMonacoConfigured, updateMonacoSqlSchemas } from './monacoSetup';
 
@@ -25,6 +26,7 @@ export function SqlEditor({
   readOnly = false,
   height = '100%',
 }: SqlEditorProps) {
+  const theme = useAuditStore((s) => s.preferences.theme);
   const executeRef = useRef(onExecute);
   executeRef.current = onExecute;
 
@@ -69,7 +71,7 @@ export function SqlEditor({
       <Editor
         height={height}
         language="sql"
-        theme="dataaudit-obsidian"
+        theme={theme === 'light' ? 'dataaudit-light' : 'dataaudit-dark'}
         value={value}
         onChange={(next) => onChange(next ?? '')}
         onMount={handleMount}

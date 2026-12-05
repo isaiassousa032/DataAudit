@@ -231,7 +231,7 @@ export function SqlWorkbenchWorkspace() {
                         void runSql(q);
                       }}
                       title="Preview 100 linhas"
-                      className="p-1 rounded hover:bg-info/15 text-ink-muted hover:text-info cursor-pointer"
+                      className="p-1 rounded hover:bg-elevated text-ink-muted hover:text-ink-primary cursor-pointer"
                     >
                       <Play className="w-3 h-3" />
                     </button>
@@ -243,7 +243,7 @@ export function SqlWorkbenchWorkspace() {
                         void runSql(q);
                       }}
                       title="Executar SUMMARIZE"
-                      className="p-1 rounded hover:bg-accent-violet/15 text-ink-muted hover:text-accent-violet cursor-pointer"
+                      className="p-1 rounded hover:bg-elevated text-ink-muted hover:text-ink-primary cursor-pointer"
                     >
                       <Zap className="w-3 h-3" />
                     </button>
@@ -318,7 +318,7 @@ export function SqlWorkbenchWorkspace() {
           <Badge tone="neutral">Timeout: {(preferences.queryTimeoutMs / 1000).toFixed(0)}s</Badge>
           <Button
             size="sm"
-            variant="ghost"
+            variant="secondary"
             onClick={() => {
               const stressSql = `-- Teste de cancelamento / timeout controlado (gera 25M linhas)
 SELECT COUNT(*) AS total
@@ -356,10 +356,10 @@ WHERE (a.range * 31 + b.range * 17) % 97 = 0;`;
                   <button
                     type="button"
                     onClick={() => setActiveBottomTab('results')}
-                    className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors border ${
                       activeBottomTab === 'results'
-                        ? 'bg-elevated text-ink-primary'
-                        : 'text-ink-muted hover:text-ink-secondary'
+                        ? 'bg-elevated text-ink-primary border-border-subtle shadow-[var(--da-shadow-card)]'
+                        : 'border-transparent text-ink-muted hover:text-ink-primary hover:bg-elevated/50'
                     }`}
                   >
                     Resultados
@@ -367,10 +367,10 @@ WHERE (a.range * 31 + b.range * 17) % 97 = 0;`;
                   <button
                     type="button"
                     onClick={() => setActiveBottomTab('history')}
-                    className={`px-2.5 py-1 rounded text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors border ${
                       activeBottomTab === 'history'
-                        ? 'bg-elevated text-ink-primary'
-                        : 'text-ink-muted hover:text-ink-secondary'
+                        ? 'bg-elevated text-ink-primary border-border-subtle shadow-[var(--da-shadow-card)]'
+                        : 'border-transparent text-ink-muted hover:text-ink-primary hover:bg-elevated/50'
                     }`}
                   >
                     <History className="w-3.5 h-3.5" />

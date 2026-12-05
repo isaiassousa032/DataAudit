@@ -4,6 +4,29 @@ import { AlertTriangle, Check, Clock, Copy, Ban, Table2 } from 'lucide-react';
 import { formatCellDisplay, type QueryExecutionResult } from '@/core/engine';
 import { Badge, Button } from '@/shared/ui';
 
+function formatDisplaySqlType(rawType: string): string {
+  const t = rawType.trim();
+  const decimalMatch = t.match(/^Decimal\[(\d+)e\+(\d+)\]$/i);
+  if (decimalMatch) {
+    return `DECIMAL(${decimalMatch[1]},${decimalMatch[2]})`;
+  }
+  if (/^(Large)?Utf8$/i.test(t)) return 'VARCHAR';
+  if (/^Int8$/i.test(t)) return 'TINYINT';
+  if (/^Int16$/i.test(t)) return 'SMALLINT';
+  if (/^Int32$/i.test(t)) return 'INTEGER';
+  if (/^Int64$/i.test(t)) return 'BIGINT';
+  if (/^Uint8$/i.test(t)) return 'UTINYINT';
+  if (/^Uint16$/i.test(t)) return 'USMALLINT';
+  if (/^Uint32$/i.test(t)) return 'UINTEGER';
+  if (/^Uint64$/i.test(t)) return 'UBIGINT';
+  if (/^Float32$/i.test(t)) return 'FLOAT';
+  if (/^Float64$/i.test(t)) return 'DOUBLE';
+  if (/^Bool$/i.test(t)) return 'BOOLEAN';
+  if (/^Date(32|64)/i.test(t)) return 'DATE';
+  if (/^Timestamp/i.test(t)) return 'TIMESTAMP';
+  return t;
+}
+
 export interface ResultGridProps {
   result: QueryExecutionResult | null;
   errorMessage?: string | null;
@@ -55,8 +78,8 @@ export function ResultGrid({
   if (wasCancelled) {
     return (
       <div className="h-full overflow-auto p-3">
-        <div className="p-3.5 rounded-lg bg-warn/10 border border-warn/35 text-xs text-warn flex items-start gap-2.5">
-          <Ban className="w-4 h-4 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-lg bg-elevated border border-border-subtle text-xs text-ink-primary flex items-start gap-2.5">
+          <Ban className="w-4 h-4 text-warn shrink-0 mt-0.5" />
           <div>
             <div className="font-semibold">Execução cancelada</div>
             <p className="text-ink-secondary mt-0.5">
@@ -71,11 +94,11 @@ export function ResultGrid({
   if (errorMessage) {
     return (
       <div className="h-full overflow-auto p-3">
-        <div className="p-3.5 rounded-lg bg-danger/10 border border-danger/40 text-xs text-danger flex items-start gap-2.5">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-lg bg-elevated border border-border-subtle text-xs text-ink-primary flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
           <div className="min-w-0 space-y-1">
             <div className="font-semibold">Erro na execução SQL</div>
-            <pre className="font-mono whitespace-pre-wrap break-words text-[11px] leading-relaxed">
+            <pre className="font-mono whitespace-pre-wrap break-words text-[11px] leading-relaxed text-danger">
               {errorMessage}
             </pre>
           </div>
@@ -86,7 +109,7 @@ export function ResultGrid({
 
   if (isLoading) {
     return (
-      <div className="h-full flex items-center justify-center text-xs font-mono text-info">
+      <div className="h-full flex items-center justify-center text-xs font-mono text-ink-secondary">
         Executando consulta em {runtimeLabel}...
       </div>
     );
@@ -126,7 +149,7 @@ export function ResultGrid({
 
         <Button
           size="sm"
-          variant="ghost"
+          variant="secondary"
           icon={copiedCsv ? <Check className="w-3 h-3 text-ok" /> : <Copy className="w-3 h-3" />}
           onClick={() => void handleCopyCsv()}
           disabled={rows.length === 0}
@@ -150,7 +173,12 @@ export function ResultGrid({
                 <div className="font-semibold text-ink-primary truncate" title={col.name}>
                   {col.name}
                 </div>
-                <div className="text-[10px] text-info/80 truncate">{col.type}</div>
+                <div
+                  className="text-[10px] text-ink-muted truncate"
+                  title={col.type}
+                >
+                  {formatDisplaySqlType(col.type)}
+                </div>
               </div>
             ))}
           </div>

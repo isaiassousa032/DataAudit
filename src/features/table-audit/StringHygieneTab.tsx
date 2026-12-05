@@ -21,7 +21,11 @@ export function StringHygieneTab({ report }: { report: TableAuditReport }) {
         <h3 className="text-sm font-semibold text-ink-primary">Higiene de Strings Aprovada</h3>
         <p className="text-xs text-ink-secondary max-w-md">
           Nenhum nulo disfarçado, espaço sobrando, drift de caixa/acento ou risco de perda de zeros
-          à esquerda foi encontrado em <code className="font-mono text-info">{report.tableName}</code>.
+          à esquerda foi encontrado em{' '}
+          <code className="font-mono px-1.5 py-0.5 rounded bg-elevated text-ink-primary">
+            {report.tableName}
+          </code>
+          .
         </p>
       </div>
     );
@@ -31,10 +35,14 @@ export function StringHygieneTab({ report }: { report: TableAuditReport }) {
     <div className="h-full overflow-y-auto p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div className="text-xs text-ink-secondary flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-warn" />
+          <Sparkles className="w-4 h-4 text-ink-secondary" />
           <span>
             Foram detectados <strong className="text-ink-primary">{findings.length}</strong>{' '}
-            problema(s) de higiene em <code className="font-mono text-info">{report.tableName}</code>.
+            problema(s) de higiene em{' '}
+            <code className="font-mono px-1.5 py-0.5 rounded bg-elevated text-ink-primary">
+              {report.tableName}
+            </code>
+            .
           </span>
         </div>
       </div>
@@ -80,7 +88,7 @@ export function StringHygieneTab({ report }: { report: TableAuditReport }) {
                       >
                         <span>{ex.rawValue}</span>
                         {ex.normalizedHint && (
-                          <span className="text-info">→ {ex.normalizedHint}</span>
+                          <span className="text-ink-secondary">→ {ex.normalizedHint}</span>
                         )}
                         <span className="text-ink-muted">({ex.count})</span>
                       </span>

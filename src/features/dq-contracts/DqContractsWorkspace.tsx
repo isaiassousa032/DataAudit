@@ -37,13 +37,13 @@ import type {
 import { Badge, Button } from '@/shared/ui';
 
 const RULE_TYPE_LABELS: Record<AuditDqRuleType, string> = {
-  unique: 'Unique (Chave Única)',
+  unique: 'Unique (PK)',
   not_null: 'Not Null',
   accepted_values: 'Accepted Values',
   relationships: 'Relationships (FK)',
   range: 'Range (Min / Max)',
-  cross_column: 'Cross-Column (Consistência)',
-  singular_sql: 'SQL Singular Customizado',
+  cross_column: 'Cross-Column',
+  singular_sql: 'SQL Customizado',
 };
 
 export function DqContractsWorkspace() {
@@ -258,11 +258,11 @@ export function DqContractsWorkspace() {
       <div className="px-3 py-2.5 border-b border-border-subtle space-y-2 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <FileCheck2 className="w-4 h-4 text-info" />
+            <FileCheck2 className="w-4 h-4 text-ink-secondary" />
             <select
               value={activeTable}
               onChange={(e) => setSelectedTableName(e.target.value)}
-              className="h-7 px-2 rounded bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-info"
+              className="h-7 px-2 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
             >
               {tables.map((t) => (
                 <option key={t.tableName} value={t.tableName}>
@@ -276,7 +276,7 @@ export function DqContractsWorkspace() {
             <Button
               size="sm"
               variant="secondary"
-              icon={<Sparkles className="w-3.5 h-3.5 text-warn" />}
+              icon={<Sparkles className="w-3.5 h-3.5 text-ink-secondary" />}
               onClick={() => void handleSuggestFromXRay()}
               disabled={suggesting}
               title="Gera regras iniciais automaticamente com base no Raio-X desta tabela"
@@ -285,7 +285,7 @@ export function DqContractsWorkspace() {
             </Button>
             <Button
               size="sm"
-              variant="ghost"
+              variant="secondary"
               icon={savedFlag ? <Check className="w-3.5 h-3.5 text-ok" /> : <Save className="w-3.5 h-3.5" />}
               onClick={() => void handleSaveContract()}
               title="Salvar contrato no IndexedDB"
@@ -311,7 +311,7 @@ export function DqContractsWorkspace() {
         <div className="rounded-xl border border-border-subtle bg-canvas p-3 space-y-3 text-xs">
           <div className="font-semibold text-ink-primary flex items-center justify-between">
             <span>Adicionar Regra ao Contrato</span>
-            <Badge tone="cyan">DuckDB + dbt Core</Badge>
+            <Badge tone="neutral">DuckDB + dbt Core</Badge>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -460,25 +460,25 @@ export function DqContractsWorkspace() {
                   />
                 </label>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
                       onClick={() => setAssertionExpr('"delivered_at" >= "created_at"')}
-                      className="px-2 py-0.5 rounded bg-elevated hover:bg-border-strong font-mono text-[10px] text-ink-secondary cursor-pointer"
+                      className="px-2 py-0.5 rounded-md border border-border-subtle bg-elevated hover:border-border-strong font-mono text-[10px] text-ink-primary cursor-pointer transition-colors"
                     >
                       Cronológico
                     </button>
                     <button
                       type="button"
                       onClick={() => setAssertionExpr('ABS(quantity * unit_price - total) <= 0.01')}
-                      className="px-2 py-0.5 rounded bg-elevated hover:bg-border-strong font-mono text-[10px] text-ink-secondary cursor-pointer"
+                      className="px-2 py-0.5 rounded-md border border-border-subtle bg-elevated hover:border-border-strong font-mono text-[10px] text-ink-primary cursor-pointer transition-colors"
                     >
                       Aritmético
                     </button>
                     <button
                       type="button"
                       onClick={() => setAssertionExpr('discount_pct >= 0 AND discount_pct <= 100')}
-                      className="px-2 py-0.5 rounded bg-elevated hover:bg-border-strong font-mono text-[10px] text-ink-secondary cursor-pointer"
+                      className="px-2 py-0.5 rounded-md border border-border-subtle bg-elevated hover:border-border-strong font-mono text-[10px] text-ink-primary cursor-pointer transition-colors"
                     >
                       Percentual 0–100
                     </button>
@@ -552,7 +552,7 @@ export function DqContractsWorkspace() {
                       <Badge tone={r.severity === 'error' ? 'red' : 'amber'}>
                         {r.severity.toUpperCase()}
                       </Badge>
-                      <Badge tone="cyan">{r.ruleType}</Badge>
+                      <Badge tone="neutral">{r.ruleType}</Badge>
                       <span className="font-medium text-ink-primary truncate">{r.name}</span>
                     </div>
                     <div className="font-mono text-[11px] text-ink-muted truncate">
@@ -588,10 +588,10 @@ export function DqContractsWorkspace() {
           <button
             type="button"
             onClick={() => setRightTab('results')}
-            className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer border transition-colors ${
               rightTab === 'results'
-                ? 'bg-elevated text-ink-primary border border-border-strong'
-                : 'text-ink-muted hover:text-ink-secondary'
+                ? 'bg-elevated text-ink-primary border-border-subtle shadow-[var(--da-shadow-card)]'
+                : 'border-transparent text-ink-muted hover:text-ink-primary hover:bg-elevated/50'
             }`}
           >
             Resultados {executionSummary ? `(${executionSummary.passedCount}/${executionSummary.totalRules})` : ''}
@@ -599,10 +599,10 @@ export function DqContractsWorkspace() {
           <button
             type="button"
             onClick={() => setRightTab('dbt')}
-            className={`px-2.5 py-1 rounded text-xs font-medium inline-flex items-center gap-1 cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1 cursor-pointer border transition-colors ${
               rightTab === 'dbt'
-                ? 'bg-elevated text-ink-primary border border-border-strong'
-                : 'text-ink-muted hover:text-ink-secondary'
+                ? 'bg-elevated text-ink-primary border-border-subtle shadow-[var(--da-shadow-card)]'
+                : 'border-transparent text-ink-muted hover:text-ink-primary hover:bg-elevated/50'
             }`}
           >
             <FileCode2 className="w-3.5 h-3.5" />
@@ -611,10 +611,10 @@ export function DqContractsWorkspace() {
           <button
             type="button"
             onClick={() => setRightTab('report')}
-            className={`px-2.5 py-1 rounded text-xs font-medium inline-flex items-center gap-1 cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1 cursor-pointer border transition-colors ${
               rightTab === 'report'
-                ? 'bg-elevated text-ink-primary border border-border-strong'
-                : 'text-ink-muted hover:text-ink-secondary'
+                ? 'bg-elevated text-ink-primary border-border-subtle shadow-[var(--da-shadow-card)]'
+                : 'border-transparent text-ink-muted hover:text-ink-primary hover:bg-elevated/50'
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5 text-ok" />
@@ -636,22 +636,14 @@ export function DqContractsWorkspace() {
               </div>
             ) : (
               <div className="space-y-3">
-                <div
-                  className={`p-3 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
-                    executionSummary.overallStatus === 'pass'
-                      ? 'bg-ok/10 border-ok/35 text-ok'
-                      : executionSummary.overallStatus === 'warn'
-                        ? 'bg-warn/10 border-warn/35 text-warn'
-                        : 'bg-danger/10 border-danger/35 text-danger'
-                  }`}
-                >
+                <div className="p-3 rounded-xl border border-border-subtle bg-elevated text-xs flex flex-wrap items-center justify-between gap-2 text-ink-primary studio-card">
                   <div className="flex items-center gap-2 font-semibold">
                     {executionSummary.overallStatus === 'pass' ? (
-                      <CheckCircle2 className="w-4 h-4" />
+                      <CheckCircle2 className="w-4 h-4 text-ok shrink-0" />
                     ) : executionSummary.overallStatus === 'warn' ? (
-                      <AlertTriangle className="w-4 h-4" />
+                      <AlertTriangle className="w-4 h-4 text-warn shrink-0" />
                     ) : (
-                      <AlertOctagon className="w-4 h-4" />
+                      <AlertOctagon className="w-4 h-4 text-danger shrink-0" />
                     )}
                     <span>
                       Contrato {executionSummary.overallStatus.toUpperCase()} —{' '}
@@ -693,7 +685,7 @@ export function DqContractsWorkspace() {
                         </span>
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="secondary"
                           icon={<Code2 className="w-3 h-3" />}
                           onClick={() => openInvestigationSql(res.compiledSql)}
                         >
@@ -703,7 +695,7 @@ export function DqContractsWorkspace() {
                     </div>
 
                     {res.errorMessage && (
-                      <div className="p-2 rounded bg-danger/10 text-danger font-mono text-[11px]">
+                      <div className="p-2 rounded bg-elevated border border-border-subtle text-danger font-mono text-[11px]">
                         {res.errorMessage}
                       </div>
                     )}
@@ -750,18 +742,29 @@ export function DqContractsWorkspace() {
             <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-sm font-semibold text-ink-primary">
-                    dbt Core `schema.yml` ({dbtBundle.modelName})
+                  <div className="text-sm font-semibold text-ink-primary flex items-center gap-1.5 flex-wrap">
+                    <span>dbt Core</span>
+                    <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-elevated text-ink-primary">
+                      schema.yml
+                    </code>
+                    <span className="text-ink-muted font-normal">({dbtBundle.modelName})</span>
                   </div>
-                  <p className="text-xs text-ink-muted">
-                    Inclui `data_tests` nativos (`unique`, `not_null`, `accepted_values`,
-                    `relationships`) e tags `meta.pii` vindas do Raio-X.
+                  <p className="text-xs text-ink-muted mt-1">
+                    Inclui{' '}
+                    <code className="font-mono px-1 py-0.5 rounded bg-elevated text-ink-secondary">
+                      data_tests
+                    </code>{' '}
+                    nativos (unique, not_null, accepted_values, relationships) e tags{' '}
+                    <code className="font-mono px-1 py-0.5 rounded bg-elevated text-ink-secondary">
+                      meta.pii
+                    </code>{' '}
+                    vindas do Raio-X.
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Button
                     size="sm"
-                    variant="ghost"
+                    variant="secondary"
                     icon={
                       copiedKey === 'yaml' ? (
                         <Check className="w-3.5 h-3.5 text-ok" />
@@ -798,8 +801,12 @@ export function DqContractsWorkspace() {
 
             {dbtBundle.singularTests.length > 0 && (
               <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
-                <div className="text-sm font-semibold text-ink-primary">
-                  Testes Singulares dbt (`tests/*.sql`) — Cross-Column / Range / SQL
+                <div className="text-sm font-semibold text-ink-primary flex items-center gap-1.5 flex-wrap">
+                  <span>Testes Singulares dbt</span>
+                  <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-elevated text-ink-primary">
+                    tests/*.sql
+                  </code>
+                  <span className="text-ink-muted font-normal">— Cross-Column / Range / SQL</span>
                 </div>
                 {dbtBundle.singularTests.map((t) => (
                   <div
@@ -807,11 +814,13 @@ export function DqContractsWorkspace() {
                     className="rounded-lg border border-border-subtle bg-canvas p-3 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs text-info">{t.fileName}</span>
-                      <div className="flex items-center gap-1">
+                      <span className="font-mono text-xs text-ink-primary font-medium">
+                        {t.fileName}
+                      </span>
+                      <div className="flex items-center gap-1.5">
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="secondary"
                           icon={
                             copiedKey === t.fileName ? (
                               <Check className="w-3 h-3 text-ok" />
@@ -872,14 +881,14 @@ export function DqContractsWorkspace() {
                 </label>
 
                 <div className="flex items-center gap-1.5">
-                  <div className="inline-flex rounded-md border border-border-strong overflow-hidden text-xs">
+                  <div className="inline-flex rounded-md border border-border-subtle bg-inset p-0.5 text-xs">
                     <button
                       type="button"
                       onClick={() => setReportFormat('markdown')}
-                      className={`px-2.5 py-1 cursor-pointer ${
+                      className={`px-2.5 py-0.5 rounded cursor-pointer transition-colors ${
                         reportFormat === 'markdown'
-                          ? 'bg-info/20 text-info font-medium'
-                          : 'bg-inset text-ink-muted'
+                          ? 'bg-elevated text-ink-primary font-medium'
+                          : 'text-ink-muted hover:text-ink-primary'
                       }`}
                     >
                       Markdown
@@ -887,10 +896,10 @@ export function DqContractsWorkspace() {
                     <button
                       type="button"
                       onClick={() => setReportFormat('json')}
-                      className={`px-2.5 py-1 cursor-pointer ${
+                      className={`px-2.5 py-0.5 rounded cursor-pointer transition-colors ${
                         reportFormat === 'json'
-                          ? 'bg-info/20 text-info font-medium'
-                          : 'bg-inset text-ink-muted'
+                          ? 'bg-elevated text-ink-primary font-medium'
+                          : 'text-ink-muted hover:text-ink-primary'
                       }`}
                     >
                       JSON
@@ -899,7 +908,7 @@ export function DqContractsWorkspace() {
 
                   <Button
                     size="sm"
-                    variant="ghost"
+                    variant="secondary"
                     icon={
                       copiedKey === 'report' ? (
                         <Check className="w-3.5 h-3.5 text-ok" />

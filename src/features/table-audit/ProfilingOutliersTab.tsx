@@ -73,8 +73,8 @@ export function ProfilingOutliersTab({ report }: { report: TableAuditReport }) {
     <div className="h-full flex flex-col overflow-hidden bg-canvas">
       {report.degenerateColumns.length > 0 && (
         <div className="p-3 border-b border-border-subtle bg-surface/60 space-y-2 shrink-0">
-          <div className="text-[11px] font-semibold text-warn flex items-center gap-1.5">
-            <AlertTriangle className="w-3.5 h-3.5" />
+          <div className="text-[11px] font-semibold text-ink-primary flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 text-warn" />
             Colunas Degeneradas Detectadas ({report.degenerateColumns.length})
           </div>
           <div className="flex flex-wrap gap-2">
@@ -83,7 +83,7 @@ export function ProfilingOutliersTab({ report }: { report: TableAuditReport }) {
                 key={`${deg.columnName}:${deg.kind}`}
                 type="button"
                 onClick={() => setSelectedCol(deg.columnName)}
-                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-border-strong bg-elevated/80 hover:border-info text-xs font-mono cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-border-subtle bg-elevated hover:border-border-strong text-xs font-mono cursor-pointer transition-colors"
               >
                 <Badge tone={deg.severity === 'fail' ? 'red' : 'amber'}>
                   {deg.kind === 'all_null'
@@ -121,7 +121,7 @@ export function ProfilingOutliersTab({ report }: { report: TableAuditReport }) {
                   key={col.columnName}
                   onClick={() => setSelectedCol(col.columnName)}
                   className={`cursor-pointer transition-colors ${
-                    isSelected ? 'bg-info/10' : 'hover:bg-elevated/50'
+                    isSelected ? 'bg-elevated' : 'hover:bg-elevated/50'
                   }`}
                 >
                   <td className="py-2 px-3 font-semibold text-ink-primary">
@@ -134,7 +134,7 @@ export function ProfilingOutliersTab({ report }: { report: TableAuditReport }) {
                       )}
                     </div>
                   </td>
-                  <td className="py-2 px-2 text-[11px] text-info/85">{col.duckdbType}</td>
+                  <td className="py-2 px-2 text-[11px] text-ink-secondary">{col.duckdbType}</td>
                   <td className="py-2 px-2 text-right tabular-nums">
                     <span
                       className={
@@ -151,9 +151,25 @@ export function ProfilingOutliersTab({ report }: { report: TableAuditReport }) {
                   <td className="py-2 px-2 text-right tabular-nums text-ink-primary">
                     {col.distinctCount.toLocaleString('pt-BR')}
                   </td>
-                  <td className="py-2 px-2 text-[11px] text-ink-muted max-w-48 truncate">
-                    {col.minValue !== null ? String(col.minValue) : '—'} →{' '}
-                    {col.maxValue !== null ? String(col.maxValue) : '—'}
+                  <td
+                    className="py-2 px-2 text-[11px] text-ink-muted max-w-56 truncate"
+                    title={`${col.minValue === null ? '—' : col.minValue === '' ? '(vazio "")' : String(col.minValue)} → ${col.maxValue === null ? '—' : col.maxValue === '' ? '(vazio "")' : String(col.maxValue)}`}
+                  >
+                    {col.minValue === null ? (
+                      '—'
+                    ) : col.minValue === '' ? (
+                      <span className="italic">(vazio &ldquo;&rdquo;)</span>
+                    ) : (
+                      String(col.minValue)
+                    )}{' '}
+                    →{' '}
+                    {col.maxValue === null ? (
+                      '—'
+                    ) : col.maxValue === '' ? (
+                      <span className="italic">(vazio &ldquo;&rdquo;)</span>
+                    ) : (
+                      String(col.maxValue)
+                    )}
                   </td>
                   <td className="py-2 px-2">
                     <div className="flex flex-wrap items-center gap-1">
@@ -196,7 +212,7 @@ export function ProfilingOutliersTab({ report }: { report: TableAuditReport }) {
               <h3 className="font-mono text-sm font-semibold text-ink-primary truncate">
                 {activeColProfile.columnName}
               </h3>
-              <Badge tone="cyan">{activeColProfile.duckdbType}</Badge>
+              <Badge tone="neutral">{activeColProfile.duckdbType}</Badge>
             </div>
             <div className="grid grid-cols-3 gap-2 mt-3 font-mono text-[11px] tabular-nums">
               <div className="p-2 rounded bg-canvas border border-border-subtle">
@@ -222,8 +238,17 @@ export function ProfilingOutliersTab({ report }: { report: TableAuditReport }) {
           </div>
 
           {activeDegenerate && (
-            <div className="p-3 rounded-lg border border-warn/40 bg-warn/10 space-y-2 text-xs">
-              <div className="font-semibold text-warn">Coluna Degenerada</div>
+            <div className="p-3 rounded-lg border border-border-subtle bg-canvas space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-ink-primary">Coluna Degenerada</span>
+                <Badge tone={activeDegenerate.severity === 'fail' ? 'red' : 'amber'}>
+                  {activeDegenerate.kind === 'all_null'
+                    ? '100% NULL'
+                    : activeDegenerate.kind === 'constant_value'
+                      ? 'Constante'
+                      : 'Concentrada'}
+                </Badge>
+              </div>
               <p className="text-ink-secondary">{activeDegenerate.detail}</p>
               <Button
                 size="sm"
@@ -237,9 +262,11 @@ export function ProfilingOutliersTab({ report }: { report: TableAuditReport }) {
           )}
 
           {activeOutlier && (
-            <div className="p-3 rounded-lg border border-warn/40 bg-canvas space-y-2.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-warn">Análise de Outliers (IQR / P01–P99)</span>
+            <div className="p-3 rounded-lg border border-border-subtle bg-canvas space-y-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-ink-primary">
+                  Análise de Outliers (IQR / P01–P99)
+                </span>
                 <Badge tone="amber">{activeOutlier.outlierCount} fora da cerca</Badge>
               </div>
               <div className="grid grid-cols-3 gap-2 font-mono text-[11px] tabular-nums">
@@ -251,7 +278,7 @@ export function ProfilingOutliersTab({ report }: { report: TableAuditReport }) {
                 </div>
                 <div>
                   <span className="text-ink-muted block">Mediana (P50)</span>
-                  <span className="text-info">{activeOutlier.p50}</span>
+                  <span className="text-ink-primary font-semibold">{activeOutlier.p50}</span>
                 </div>
                 <div>
                   <span className="text-ink-muted block">Q75 / P99</span>
@@ -260,15 +287,17 @@ export function ProfilingOutliersTab({ report }: { report: TableAuditReport }) {
                   </span>
                 </div>
               </div>
-              <div className="font-mono text-[11px] text-ink-secondary">
-                Cerca Tukey 1.5×IQR:{' '}
-                <span className="text-ink-primary">
-                  [{activeOutlier.lowerFence}, {activeOutlier.upperFence}]
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-secondary">
+                <span>
+                  Cerca Tukey 1.5×IQR:{' '}
+                  <span className="text-ink-primary">
+                    [{activeOutlier.lowerFence}, {activeOutlier.upperFence}]
+                  </span>
                 </span>
                 {activeOutlier.negativeCount > 0 && (
-                  <span className="text-danger ml-2">
-                    · {activeOutlier.negativeCount} valor(es) negativo(s)
-                  </span>
+                  <Badge tone="red">
+                    {activeOutlier.negativeCount} negativo(s)
+                  </Badge>
                 )}
               </div>
               <Button
@@ -285,7 +314,7 @@ export function ProfilingOutliersTab({ report }: { report: TableAuditReport }) {
           {/* Top Values */}
           <div className="space-y-2">
             <div className="text-xs font-semibold text-ink-secondary flex items-center gap-1.5">
-              <BarChart3 className="w-3.5 h-3.5 text-info" />
+              <BarChart3 className="w-3.5 h-3.5 text-ink-muted" />
               Top Valores (Frequência)
             </div>
             {distLoading ? (
@@ -309,7 +338,7 @@ export function ProfilingOutliersTab({ report }: { report: TableAuditReport }) {
                     </div>
                     <div className="h-1.5 w-full rounded bg-elevated overflow-hidden">
                       <div
-                        className="h-full bg-info/70 rounded"
+                        className="h-full bg-accent/80 rounded"
                         style={{ width: `${Math.max(2, Math.min(100, item.percentage))}%` }}
                       />
                     </div>
@@ -337,7 +366,7 @@ export function ProfilingOutliersTab({ report }: { report: TableAuditReport }) {
                         title={`[${bucket.min} .. ${bucket.max}]: ${bucket.count.toLocaleString('pt-BR')} linhas`}
                       >
                         <div
-                          className="w-full rounded-t bg-accent-violet/70 group-hover:bg-info transition-colors"
+                          className="w-full rounded-t bg-accent/75 group-hover:bg-accent transition-colors"
                           style={{ height: `${pct}%` }}
                         />
                       </div>

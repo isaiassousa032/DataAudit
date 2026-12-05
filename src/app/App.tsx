@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AppShell } from '@/app/layout/AppShell';
+import { WORKSPACE_NAV_ITEMS } from '@/app/layout/navigation';
 import { useAuditStore } from '@/app/store/useAuditStore';
 import { DqContractsWorkspace } from '@/features/dq-contracts';
 import { JoinAuditWorkspace } from '@/features/join-audit';
@@ -10,7 +11,23 @@ import { TableAuditWorkspace } from '@/features/table-audit';
 
 export function App() {
   const activeView = useAuditStore((s) => s.activeView);
+  const theme = useAuditStore((s) => s.preferences.theme);
   const bootstrapEngine = useAuditStore((s) => s.bootstrapEngine);
+  const setActiveView = useAuditStore((s) => s.setActiveView);
+  const toggleCommandPalette = useAuditStore((s) => s.toggleCommandPalette);
+  const toggleSidebarCollapsed = useAuditStore((s) => s.toggleSidebarCollapsed);
+  const toggleTheme = useAuditStore((s) => s.toggleTheme);
+
+  // Sincroniza tema Dark/Light no <html> e meta theme-color
+  useEffect(() => {
+    const resolved = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.classList.toggle('dark', resolved === 'dark');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', resolved === 'light' ? '#F5F7FB' : '#0A0C10');
+    }
+  }, [theme]);
 
   useEffect(() => {
     void bootstrapEngine();
@@ -26,6 +43,47 @@ export function App() {
       window.removeEventListener('drop', preventWindowDrop);
     };
   }, [bootstrapEngine]);
+
+  // Atalhos globais de estúdio (Ctrl+K, Ctrl+B, Ctrl+Shift+L, Alt+1..6)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+
+      if (mod && !e.altKey && !e.shiftKey && key === 'k') {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleCommandPalette();
+        return;
+      }
+
+      if (mod && !e.altKey && !e.shiftKey && key === 'b') {
+        e.preventDefault();
+        e.stopPropagation();
+        void toggleSidebarCollapsed();
+        return;
+      }
+
+      if (mod && e.shiftKey && !e.altKey && key === 'l') {
+        e.preventDefault();
+        e.stopPropagation();
+        void toggleTheme();
+        return;
+      }
+
+      // Alt+1..6 (ignora AltGr em teclados ABNT2 onde ctrlKey=true && altKey=true)
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        const navMatch = WORKSPACE_NAV_ITEMS.find((item) => item.altDigit === e.key);
+        if (navMatch) {
+          e.preventDefault();
+          setActiveView(navMatch.id);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [setActiveView, toggleCommandPalette, toggleSidebarCollapsed, toggleTheme]);
 
   return (
     <AppShell>
