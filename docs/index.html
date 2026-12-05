@@ -1351,17 +1351,18 @@
             <ul class="card-list">
               <li><strong>Offline Only (padrão):</strong> 0 requisições de rede; o Drawer exibe um bloqueio explícito até você optar por ativar.</li>
               <li><strong>Ollama Local (<code>127.0.0.1</code>):</strong> 100% na sua máquina com detecção automática dos modelos instalados (bloqueia URLs que não sejam loopback).</li>
-              <li><strong>Cloud BYOK (<code>Metadata-Only</code>):</strong> conecte sua própria API key para <strong>Google Gemini</strong>, <strong>OpenRouter</strong>, <strong>OpenAI / Compatível</strong> (Azure, vLLM, Groq) ou <strong>Anthropic Claude</strong>.</li>
+              <li><strong>Cloud BYOK (<code>Metadata-Only</code>):</strong> conecte sua própria API key para <strong>Google Gemini</strong>, <strong>OpenRouter</strong> (ex.: <code>z-ai/glm-5.3-flash</code>, <code>google/gemini-2.5-flash</code>), <strong>OpenAI / Compatível</strong> (Azure, vLLM, Groq) ou <strong>Anthropic Claude</strong> (ex.: <code>claude-haiku-5-5</code>).</li>
             </ul>
           </div>
           <div class="card searchable-item">
             <div class="card-header">
-              <span class="card-title">Payload Inspector &amp; Ações 1-Clique</span>
+              <span class="card-title">Payload Inspector, Markdown &amp; Ações 1-Clique</span>
               <span class="badge"><span class="dot dot-info"></span>0 linhas brutas</span>
             </div>
             <ul class="card-list">
-              <li>Abra o painel <strong>Inspecionar Payload JSON</strong> no Drawer para conferir exatamente o que será enviado antes de clicar em Enviar.</li>
+              <li>Abra o painel <strong>Payload: 0 linhas brutas · JSON</strong> no Drawer para conferir exatamente o que será enviado antes de clicar em Enviar.</li>
               <li>Use os 4 atalhos contextuais: <strong>Explicar &amp; Corrigir Achados</strong>, <strong>Text-to-SQL</strong>, <strong>Sugerir DQ &amp; dbt</strong> e <strong>Resumo para PR / Slack</strong>.</li>
+              <li>As respostas renderizam formatadas em <strong>Markdown</strong> (títulos, listas, tabelas GFM e blocos de código copiáveis) com botão <strong><code>Markdown / Texto</code></strong> para alternar para texto bruto a qualquer momento.</li>
               <li>Qualquer bloco SQL retornado traz botões 1-clique para abrir direto no <strong>SQL Workbench</strong> ou auditar em <strong>JOINs &amp; Linter</strong>.</li>
             </ul>
           </div>

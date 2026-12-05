@@ -33,54 +33,55 @@ O **DataAudit** é uma ferramenta **Desktop local-first** (com **fallback Web op
   - **Strict Privacy em Relatórios & IA:** Relatórios Markdown/JSON oferecem toggle **"Ocultar amostras de linhas (Metadata-Only)"** (ativado automaticamente quando há PII). A camada de IA (Fase 3) nasce em `offline_only` / `local_ollama_only` / `metadata_only_cloud`.
 - **Amostragem Inteligente para Tabelas Grandes:** Acima de `500.000` linhas, scans custosos (regex PII, higiene em dezenas de colunas e busca combinatória de chaves compostas) usam amostra controlada (`USING SAMPLE 100000 ROWS`) com opção de scan completo sob demanda.
 
-### Diagrama de Arquitetura
+### Diagrama de Arquitetura (`v0.3.0`)
 
 ```mermaid
 flowchart TD
-    subgraph UI["Camada de Apresentação (React 19 + TypeScript + Tailwind v4)"]
-        Shell["App Shell Obsidian Dark + Split Panes Persistentes"]
-        Ingest["Data Sources Hub (Drag & Drop / Picker / Multi-file / Sheets)"]
-        XRay["Raio-X da Tabela (Profiling, Outliers, Higiene, Grão, PII)"]
-        Workbench["SQL Workbench (Monaco Local + Virtual Grid + Histórico)"]
-        QueryAudit["Auditoria SQL (JOIN Explosion Visualizer + SQL Anti-Pattern Linter)"]
-        DQ["Contratos DQ (Cross-Column + dbt schema.yml + Export MD/JSON)"]
-        Settings["Configurações (Memória/Timeout, Privacidade, Runtime Info)"]
+    subgraph UI["Camada de Apresentação — Precision Studio Dark/Light (React 19 + TS + Tailwind v4)"]
+        Ingest["Fontes & Conectores READ-ONLY (Alt+1)"]
+        XRay["Raio-X da Tabela (Alt+2) & SQL Workbench (Alt+3)"]
+        QueryDQ["JOINs/Linter (Alt+4) & Contratos DQ + dbt (Alt+5)"]
+        Pipelines["Diff/Recon (Alt+6) & Temporal/SCD2 (Alt+7)"]
+        Graphs["Modelagem ER/Star (Alt+8) & Projetos dbt DAG (Alt+9)"]
+        AiDrawer["Drawer IA Strict Privacy (Ctrl+Shift+A) · Markdown + Payload Inspector"]
+        Settings["Motor & Privacidade (Ctrl+,) · DuckDB + Cofre DPAPI + 5 Provedores IA"]
     end
 
-    subgraph AuditCore["Motores Determinísticos Agnósticos (src/core/audit/*)"]
-        ProfEng["profilingEngine.ts"]
-        HygEng["hygieneEngine.ts"]
-        GrainEng["grainDiscoveryEngine.ts"]
-        PiiEng["piiScannerEngine.ts"]
-        JoinEng["joinAnalyzerEngine.ts"]
-        LintEng["sqlLinterEngine.ts"]
-        DqEng["dqContractEngine.ts"]
+    subgraph Core["Núcleo Agnóstico (src/core/* — 17 Motores & 37 Regras)"]
+        AuditEng["audit/* (Raio-X, JOINs, Linter, DQ, Diff, Temporal/SCD2, ER/Star, dbt)"]
+        ConnGuard["connectors/* (readOnlySqlGuard + connectorSqlBuilders)"]
+        AiFirewall["ai/* (privacyFirewall Metadata-Only + aiProviders 5 provedores)"]
+        Exporters["exporters/* (dbt schema.yml + Relatório MD/JSON LGPD-Safe)"]
     end
 
-    subgraph EngineAbstraction["Camada DataEngine (src/core/engine/*)"]
+    subgraph EngineAbstraction["Abstração de Runtime (src/core/engine/*)"]
         Iface["DataEngine Interface + Runtime Factory"]
         ElecAdapter["ElectronDataEngine (IPC)"]
-        WasmAdapter["WasmDataEngine (Lazy Web Worker)"]
+        WasmAdapter["WasmDataEngine (Web Worker)"]
     end
 
-    subgraph DesktopRuntime["Runtime Desktop (Electron + Isolated UtilityProcess)"]
-        Main["electron/main.ts"]
+    subgraph DesktopRuntime["Runtime Desktop (Electron 35 + @duckdb/node-api v1.4.5)"]
+        Main["electron/main.ts (Proxy IA + Tier 2 MSSQL/BQ/Snowflake + dbt FS)"]
+        Vault["electron/credentialStore.ts (electron.safeStorage / Windows DPAPI)"]
         Preload["electron/preload.ts (contextBridge + webUtils)"]
-        UtilProc["electron/duckdbWorker.ts (@duckdb/node-api)"]
-        Disk["Disco Local (Parquet/CSV/JSON/XLSX/DuckDB + Temp Spill)"]
+        UtilProc["electron/duckdbWorker.ts (utilityProcess + NativeDuckDBCore)"]
+        Disk["Disco Local (Zero-Copy VIEW / Globs / ATTACH READ_ONLY / Spill)"]
     end
 
-    subgraph WebRuntime["Runtime Web Fallback (Browser)"]
-        WasmWorker["wasmDuckdb.worker.ts (@duckdb/duckdb-wasm)"]
-        MemFS["Virtual FS (registerFileBuffer + exceljs)"]
+    subgraph WebRuntime["Runtime Web Fallback (@duckdb/duckdb-wasm v1.4.3)"]
+        WasmWorker["wasmDuckdb.worker.ts (self-hosted public/duckdb/)"]
+        MemFS["Virtual FS (registerFileBuffer + ExcelJS + webkitdirectory)"]
     end
 
-    UI --> AuditCore
-    AuditCore --> Iface
+    UI --> Core
+    AuditEng --> Iface
+    ConnGuard --> Iface
+    AiFirewall --> Preload
     Iface --> ElecAdapter
     Iface --> WasmAdapter
     ElecAdapter <--> Preload
     Preload <--> Main
+    Main <--> Vault
     Main <--> UtilProc
     UtilProc <--> Disk
     WasmAdapter <--> WasmWorker
