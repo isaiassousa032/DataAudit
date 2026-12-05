@@ -22,6 +22,7 @@ import type {
   AiCompletionResponse,
   AiOllamaTagsResponse,
   AiProviderKeyStatus,
+  AiStreamEvent,
 } from '@/core/types/ai';
 
 export interface NativeDialogFilter {
@@ -39,6 +40,22 @@ export interface SaveTextFileOptions {
   defaultPath?: string;
   content: string;
   filters?: NativeDialogFilter[];
+}
+
+export interface SaveBinaryFileOptions {
+  defaultPath?: string;
+  data: Uint8Array;
+  filters?: NativeDialogFilter[];
+}
+
+export interface PickSavePathOptions {
+  defaultPath?: string;
+  filters?: NativeDialogFilter[];
+}
+
+export interface PrintHtmlToPdfOptions {
+  defaultPath?: string;
+  html: string;
 }
 
 export interface DataAuditDesktopBridge {
@@ -62,6 +79,9 @@ export interface DataAuditDesktopBridge {
   scanDbtProjectFolder(dirPath: string): Promise<DbtProjectScanResult>;
   getPathForFile(file: File): string;
   saveTextFile(options: SaveTextFileOptions): Promise<{ saved: boolean; filePath?: string }>;
+  saveBinaryFile(options: SaveBinaryFileOptions): Promise<{ saved: boolean; filePath?: string }>;
+  pickSavePath(options: PickSavePathOptions): Promise<string | null>;
+  printHtmlToPdf(options: PrintHtmlToPdfOptions): Promise<{ saved: boolean; filePath?: string }>;
 
   listConnectorProfiles(): Promise<ExternalConnectorProfile[]>;
   saveConnectorProfile(input: SaveConnectorProfileInput): Promise<ExternalConnectorProfile>;
@@ -75,6 +95,9 @@ export interface DataAuditDesktopBridge {
   deleteAiProviderKey(provider: AiCloudProviderKind): Promise<AiProviderKeyStatus>;
   listOllamaModels(baseUrl: string): Promise<AiOllamaTagsResponse>;
   runAiCompletion(request: AiCompletionRequest): Promise<AiCompletionResponse>;
+  startAiStream(streamId: string, request: AiCompletionRequest): Promise<void>;
+  cancelAiStream(streamId: string): Promise<boolean>;
+  onAiStreamEvent(listener: (event: AiStreamEvent) => void): () => void;
 }
 
 declare global {

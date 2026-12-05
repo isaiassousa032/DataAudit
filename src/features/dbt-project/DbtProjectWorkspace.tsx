@@ -18,6 +18,7 @@ import {
   AlertTriangle,
   ArrowDownUp,
   ArrowLeftRight,
+  Bot,
   Check,
   CheckCircle2,
   Code2,
@@ -76,7 +77,8 @@ function triggerDownload(filename: string, content: string, mimeType: string) {
 }
 
 function DbtProjectInner() {
-  const { preferences, openInvestigationSql, openSqlInJoinAudit } = useAuditStore();
+  const { preferences, openInvestigationSql, openSqlInJoinAudit, openAiWithPrompt } =
+    useAuditStore();
   const { fitView } = useReactFlow();
   const webDirInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -691,10 +693,17 @@ function DbtProjectInner() {
                                 ? 'amber'
                                 : 'cyan';
                           return (
-                            <button
+                            <div
                               key={finding.id}
-                              type="button"
+                              role="button"
+                              tabIndex={0}
                               onClick={() => handleFocusFinding(finding)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  handleFocusFinding(finding);
+                                }
+                              }}
                               className={`w-full text-left rounded-xl border p-3 space-y-1.5 transition-all cursor-pointer ${
                                 isFocused
                                   ? 'bg-elevated border-ink-primary shadow-[var(--da-shadow-card)]'
@@ -725,7 +734,7 @@ function DbtProjectInner() {
                                 <strong className="text-ink-secondary font-medium">Ação:</strong>{' '}
                                 {finding.recommendation}
                               </div>
-                              <div className="flex items-center justify-between gap-1.5 pt-1">
+                              <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
                                 <div className="flex flex-wrap gap-1">
                                   {finding.affectedNodeIds.map((id) => (
                                     <code
@@ -736,11 +745,31 @@ function DbtProjectInner() {
                                     </code>
                                   ))}
                                 </div>
-                                <span className="font-mono text-[9px] text-ink-muted">
-                                  {finding.ruleId}
-                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-mono text-[9px] text-ink-muted">
+                                    {finding.ruleId}
+                                  </span>
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    className="h-6 px-2 text-[10px]"
+                                    icon={<Bot className="w-3 h-3" />}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      const affectedNames = finding.affectedNodeIds
+                                        .map((id) => nodeMap.get(id)?.name ?? id)
+                                        .join(', ');
+                                      openAiWithPrompt(
+                                        `Na auditoria do projeto dbt "${graph?.projectName ?? 'dbt'}" (regra ${finding.ruleId} · ${finding.severity.toUpperCase()}): "${finding.title}". Modelos afetados: ${affectedNames || 'projeto'}. Detalhe: ${finding.detail}. Como corrigir seguindo as boas práticas do dbt (schema.yml, ref/source, camadas staging/intermediate/marts)?`,
+                                        { autoSend: true }
+                                      );
+                                    }}
+                                  >
+                                    IA
+                                  </Button>
+                                </div>
                               </div>
-                            </button>
+                            </div>
                           );
                         })}
                       </div>

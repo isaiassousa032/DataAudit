@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataAudit v0.4.0 — Documentação Técnica &amp; Arquitetura</title>
+  <title>DataAudit v0.5.0 — Documentação Técnica &amp; Arquitetura</title>
   <style>
     :root,
     :root[data-theme="dark"] {
@@ -636,7 +636,7 @@
     <div class="topbar-left">
       <div class="brand">
         <span class="brand-title">DataAudit</span>
-        <span class="badge"><span class="dot dot-ok"></span>v0.4.0</span>
+        <span class="badge"><span class="dot dot-ok"></span>v0.5.0</span>
       </div>
 
       <nav class="doc-switcher" aria-label="Alternar documentação">
@@ -710,14 +710,14 @@
       <!-- Hero -->
       <div class="hero" id="visao-geral">
         <div class="hero-eyebrow">
-          <span class="badge"><span class="dot dot-ok"></span>Release v0.4.0</span>
+          <span class="badge"><span class="dot dot-ok"></span>Release v0.5.0</span>
           <span class="badge"><span class="dot dot-info"></span>Electron 35 + @duckdb/node-api v1.4.5 + CLI</span>
           <span class="badge"><span class="dot dot-violet"></span>Web Fallback DuckDB-Wasm v1.4.3</span>
           <span class="badge badge-muted">Referência Técnica</span>
         </div>
         <h1>Documentação Técnica &amp; Arquitetura</h1>
         <p class="lead">
-          Visão arquitetural do <strong>DataAudit v0.4.0</strong> para desenvolvedores, mantenedores e revisões de segurança: desacoplamento via <code>DataEngine</code> (Electron Desktop, <strong>DataAudit CLI <code>node-native</code></strong> e Web Fallback), isolamento em <code>utilityProcess</code>, cofre criptografado <code>electron.safeStorage</code> (Windows DPAPI), conectores externos <code>READ-ONLY</code>, Hard Privacy Firewall <code>Metadata-Only</code> para IA, catálogo dos 17 motores determinísticos e 37 regras. Para uso diário, acesse o <a href="index.html"><strong>Guia de Uso</strong></a>.
+          Visão arquitetural do <strong>DataAudit v0.5.0</strong> para desenvolvedores, mantenedores e revisões de segurança: desacoplamento via <code>DataEngine</code> (Electron Desktop, <strong>DataAudit CLI <code>node-native</code></strong> e Web Fallback), isolamento em <code>utilityProcess</code>, cofre criptografado <code>electron.safeStorage</code> (Windows DPAPI), conectores externos <code>READ-ONLY</code>, Hard Privacy Firewall <code>Metadata-Only</code> com <strong>streaming SSE/NDJSON</strong>, persistência <strong>Dexie v3</strong> (abas SQL, Projetos e Histórico de Health Score), exportação SQL/HTML/PDF, 17 motores determinísticos e 37 regras. Para uso diário, acesse o <a href="index.html"><strong>Guia de Uso</strong></a>.
         </p>
 
         <div class="kpi-grid">
@@ -738,12 +738,12 @@
           </div>
           <div class="kpi-card">
             <div class="kpi-label">Suíte Vitest</div>
-            <div class="kpi-value">73/73</div>
-            <div class="kpi-sub">17 suites · DuckDB nativo + CLI E2E</div>
+            <div class="kpi-value">79/79</div>
+            <div class="kpi-sub">18 suites · DuckDB nativo + CLI + IA Stream</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">Pacote Desktop</div>
-            <div class="kpi-value">47,96 MB</div>
+            <div class="kpi-value">48,11 MB</div>
             <div class="kpi-sub">app.asar (tedious bundled)</div>
           </div>
         </div>
@@ -1050,16 +1050,16 @@
         </div>
         <div class="card-grid">
           <div class="card searchable-item">
-            <div class="card-title"><code>auditReportExporter.ts</code></div>
-            <p class="card-desc">Gera relatórios Markdown (10 seções) e JSON estruturado cobrindo todas as fases (Raio-X, DQ, JOINs, SQL Linter, Schema Drift, Batch Diff, Reconciliação, Temporal, SCD2 e Modelagem ER/Star + FKs runtime).</p>
+            <div class="card-title"><code>auditReportExporter.ts</code> &amp; <code>auditHtmlReportExporter.ts</code></div>
+            <p class="card-desc">Gera relatórios Markdown (11 seções), JSON estruturado, <strong>HTML autônomo</strong> (Dark/Light + <code>@media print</code> A4 + escape XSS) e <strong>PDF nativo</strong> via <code>export:printHtmlToPdf</code> (<code>webContents.printToPDF</code>), respeitando rigorosamente <code>redactRowSamples</code>.</p>
           </div>
           <div class="card searchable-item">
-            <div class="card-title"><code>dbtSchemaYamlExporter.ts</code></div>
-            <p class="card-desc">Serializa YAML válido (<code>js-yaml</code>) no padrão <code>dbt Core v2</code> (<code>data_tests:</code> + <code>meta.pii</code>) e arquivos singulares <code>tests/assert_*.sql</code> com <code>{{ ref('...') }}</code>.</p>
+            <div class="card-title"><code>queryResultExporter.ts</code> &amp; <code>dbtSchemaYamlExporter.ts</code></div>
+            <p class="card-desc">Exporta resultados do SQL Workbench para <code>.csv</code> (RFC 4180 + BOM), <code>.xlsx</code> (ExcelJS universal Node/Browser) e <code>.parquet</code> (Zero-Copy <code>COPY (...) TO</code> DuckDB / Wasm), além de serializar <code>dbt schema.yml</code> v2 + testes singulares.</p>
           </div>
           <div class="card searchable-item">
-            <div class="card-title"><code>fileExport.ts</code></div>
-            <p class="card-desc">Abstrai salvamento: usa diálogo nativo Electron (<code>window.dataAuditDesktop.saveTextFile</code>) no Desktop e download Blob no Web Fallback.</p>
+            <div class="card-title"><code>fileExport.ts</code> &amp; Dexie v3 (<code>db.ts</code>)</div>
+            <p class="card-desc">Abstrai salvamento texto/binário/PDF via IPC Electron ou Blob Web e persiste histórico SQL, contratos DQ, <code>auditSnapshots</code> (Health Score), <code>workbenchTabs</code> e <code>savedProjects</code> (<code>.dataaudit.json</code> com 0 credenciais).</p>
           </div>
         </div>
       </section>
@@ -1080,14 +1080,15 @@
 │   │   ├── audit/            # 17 motores (Raio-X, JOINs, DQ, Diff, Temporal, ER, dbt) + 6 suites Vitest
 │   │   ├── connectors/       # readOnlySqlGuard, connectorSqlBuilders + suite Vitest 3B
 │   │   ├── ai/               # privacyFirewall, aiProviders, aiClient + suite Vitest 3C
-│   │   ├── exporters/        # auditReportExporter, dbtSchemaYamlExporter, fileExport
-│   │   ├── storage/          # Dexie.js (histórico SQL, contratos DQ) &amp; preferences.ts
+│   │   ├── exporters/        # auditReportExporter, auditHtmlReportExporter, queryResultExporter, dbtSchemaYaml, fileExport
+│   │   ├── storage/          # Dexie v3 (history, dqContracts, auditSnapshots, workbenchTabs, savedProjects) &amp; preferences
 │   │   └── types/            # audit, dq, queryAudit, diff, temporal, schemaModel, dbtProject, connectors, ai
-│   ├── features/             # 10 workspaces + ai-assistant/AiAssistantDrawer
+│   ├── features/             # 10 workspaces + ai-assistant/ + projects/ProjectManagerModal
 │   └── shared/ui/            # Badge, Button, Kbd (Precision Studio tokens)
-├── scripts/                  # build-electron, copy-duckdb-assets, generate-icons, fixtures, checksums
-├── docs/                     # index.html (Guia de Uso), architecture.html, PLANNING.md
-└── .github/workflows/        # ci.yml &amp; release.yml (Windows x64)</code></pre>
+├── cli/                      # DataAudit CLI (node-native, 7 comandos, exit codes CI/CD)
+├── scripts/                  # build-electron, build-cli, copy-duckdb-assets, generate-icons, fixtures, checksums
+├── docs/                     # index.html (Guia de Uso), architecture.html, PLANNING.md, .nojekyll
+└── .github/workflows/        # ci.yml, release.yml (Windows x64) &amp; pages.yml (GitHub Pages)</code></pre>
           </div>
 
           <div class="card">
@@ -1122,7 +1123,7 @@ npm install --legacy-peer-deps
 npm run dev:desktop
 npm run dev:web
 
-# Fixtures multi-formato, typecheck (app + electron + cli), build CLI e Vitest (17 arquivos · 73 testes)
+# Fixtures multi-formato, typecheck (app + electron + cli), build CLI e Vitest (18 arquivos · 79 testes)
 npm run generate:fixtures
 npm run typecheck
 npm run build:cli
@@ -1136,7 +1137,7 @@ npm run dist:win            # Instalador NSIS + Portable .exe em release/
 npm run checksums:release</code></pre>
         </div>
 
-        <h3>Mapa da Suíte Vitest (<code>17/17</code> arquivos · <code>73/73</code> testes)</h3>
+        <h3>Mapa da Suíte Vitest (<code>18/18</code> arquivos · <code>79/79</code> testes)</h3>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Suite</th><th>Testes</th><th>Escopo Validado</th></tr></thead>
@@ -1149,7 +1150,8 @@ npm run checksums:release</code></pre>
               <tr class="searchable-item"><td><code>src/core/audit/__tests__/phase2cSchemaModeler.test.ts</code></td><td>4</td><td>Parsers DDL/DBML + roundtrip, 10 regras ER/Star, baseline score 100 e <code>LEFT ANTI JOIN</code> FK.</td></tr>
               <tr class="searchable-item"><td><code>src/core/audit/__tests__/phase3aDbtProjectAuditor.test.ts</code></td><td>3</td><td>Parser local <code>dbt</code>, detecção das 8 regras + ciclos DAG e geração de <code>schema.yml</code> faltante.</td></tr>
               <tr class="searchable-item"><td><code>src/core/connectors/__tests__/phase3bExternalConnectors.test.ts</code></td><td>4</td><td>Guarda <code>READ-ONLY</code>, builders SQL Tier 1 (SQLite real no DuckDB), redação de erros e Tier 2.</td></tr>
-              <tr class="searchable-item"><td><code>src/core/ai/__tests__/phase3cAiStrictPrivacy.test.ts</code></td><td>3</td><td>Prova 0-leak <code>Metadata-Only</code>, bloqueio <code>offline_only</code>/loopback e 5 provedores via mock HTTP.</td></tr>
+              <tr class="searchable-item"><td><code>src/core/ai/__tests__/phase3cAiStrictPrivacy.test.ts</code></td><td>4</td><td>Prova 0-leak <code>Metadata-Only</code>, bloqueio <code>offline_only</code>/loopback, 5 provedores e streaming SSE/NDJSON + cancelamento <code>AbortSignal</code>.</td></tr>
+              <tr class="searchable-item"><td><code>src/core/exporters/__tests__/phase5ExportersAndStorage.test.ts</code></td><td>5</td><td>Exportação CSV RFC 4180, roundtrip ExcelJS <code>.xlsx</code>, Parquet nativo <code>COPY TO</code>, Relatório HTML 0-leak/XSS e Dexie v3.</td></tr>
               <tr class="searchable-item"><td><code>src/features/ai-assistant/__tests__/markdownMessage.test.tsx</code></td><td>2</td><td>Renderização Markdown segura (GFM, negritos/itálicos aninhados, blocos SQL) em tempo linear.</td></tr>
               <tr class="searchable-item"><td><code>src/app/layout/__tests__/commandPaletteSearch.test.ts</code></td><td>4</td><td>Busca fuzzy e ranqueamento da Command Palette (<code>Ctrl+K</code>).</td></tr>
               <tr class="searchable-item"><td><code>src/core/engine/__tests__/valueSerializer.test.ts</code></td><td>4</td><td>BigInt, datas, Buffers e Apache Arrow 128-bit <code>Decimal[Pe+S]</code>.</td></tr>
@@ -1163,7 +1165,7 @@ npm run checksums:release</code></pre>
         </div>
 
         <div class="callout warn">
-          <strong>Otimização <code>electron-builder.yml</code> &amp; Smoke Test em CI:</strong> pacotes exclusivos do frontend já embutidos pelo Vite em <code>dist-renderer/</code> (<code>monaco-editor</code>, <code>lucide-react</code>, <code>@xyflow</code>, <code>@dagrejs</code>, <code>apache-arrow</code>, <code>react-dom</code>) e transitivos do <code>tedious</code> já embutidos pelo esbuild (<code>@azure/*</code>, <code>@typespec/*</code>) são excluídos do <code>app.asar</code>, mantendo-o compacto em <strong>47,96 MB</strong> (com <code>asarUnpack</code> restrito a <code>node_modules/@duckdb/**</code>). O workflow <code>.github/workflows/release.yml</code> dispara em tags <code>v*</code>, executa <code>DataAudit.exe --smoke-test</code> no binário real empacotado, gera <code>SHA256SUMS.txt</code> e publica no GitHub Releases.
+          <strong>Otimização <code>electron-builder.yml</code> &amp; Smoke Test em CI:</strong> pacotes exclusivos do frontend já embutidos pelo Vite em <code>dist-renderer/</code> (<code>monaco-editor</code>, <code>lucide-react</code>, <code>@xyflow</code>, <code>@dagrejs</code>, <code>apache-arrow</code>, <code>react-dom</code>) e transitivos do <code>tedious</code> já embutidos pelo esbuild (<code>@azure/*</code>, <code>@typespec/*</code>) são excluídos do <code>app.asar</code>, mantendo-o compacto em <strong>48,11 MB</strong> (com <code>asarUnpack</code> restrito a <code>node_modules/@duckdb/**</code>). O workflow <code>.github/workflows/release.yml</code> dispara em tags <code>v*</code>, executa <code>DataAudit.exe --smoke-test</code> no binário real empacotado, gera <code>SHA256SUMS.txt</code> e publica no GitHub Releases, enquanto <code>.github/workflows/pages.yml</code> publica <code>docs/</code> automaticamente no GitHub Pages.
         </div>
       </section>
 
@@ -1218,11 +1220,23 @@ npm run checksums:release</code></pre>
               <li><strong>CI/CD &amp; Privacidade:</strong> <code>Metadata-Only</code> por padrão no terminal, <code>--json</code> e <code>--md</code>, exit codes <code>0/1/2/3/130</code> e smoke tests no GitHub Actions.</li>
             </ul>
           </div>
+
+          <div class="milestone">
+            <div class="milestone-top">
+              <span class="milestone-ver">v0.5.0 — Fase 5 (Produtividade)</span>
+              <span class="badge"><span class="dot dot-ok"></span>Entregue</span>
+            </div>
+            <ul class="card-list">
+              <li><strong>Exportações SQL &amp; Relatórios:</strong> <code>.csv</code>/<code>.xlsx</code>/<code>.parquet</code> direto do Workbench + Relatórios autônomos <strong>HTML &amp; PDF</strong> (LGPD-Safe).</li>
+              <li><strong>Multi-Tab, Projetos &amp; Histórico (Dexie v3):</strong> Múltiplas abas SQL persistidas, Projetos/Workspaces (<code>.dataaudit.json</code>) e sparkline de <em>Health Score</em> no Raio-X.</li>
+              <li><strong>IA Streaming &amp; Docs Online:</strong> Streaming token-a-token nos 5 provedores + botão <strong>Perguntar à IA</strong> em todos os achados críticos + GitHub Pages automático.</li>
+            </ul>
+          </div>
         </div>
       </section>
 
       <footer>
-        <span>DataAudit <strong>v0.4.0</strong> · Documentação Técnica &amp; Arquitetura Offline</span>
+        <span>DataAudit <strong>v0.5.0</strong> · Documentação Técnica &amp; Arquitetura Online &amp; Offline</span>
         <span>
           <a href="index.html">← Voltar para o Guia de Uso</a>
           ·

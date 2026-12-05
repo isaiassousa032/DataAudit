@@ -6,6 +6,7 @@ import {
   buildSystemPromptForTask,
   enforcePrivacyFirewall,
   executeAiCompletion,
+  executeAiCompletionStream,
   extractSqlBlockFromMarkdown,
   isLoopbackUrl,
   listOllamaModels,
@@ -443,6 +444,211 @@ describe('Fase 3C — Assistente IA Strict Privacy (Hard Firewall 0-Leak & 4 Pro
       expect(claudeRes.extractedSql).toBe('SELECT 3 AS ok;');
 
       expect(extractSqlBlockFromMarkdown('Sem bloco de código')).toBeUndefined();
+    } finally {
+      server.close();
+    }
+  });
+
+  it('faz streaming token-a-token para todos os 5 provedores e respeita cancelamento via AbortSignal', async () => {
+    const server = http.createServer(async (req, res) => {
+      const url = req.url ?? '';
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      void body;
+
+      if (url === '/api/chat') {
+        res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
+        res.write(JSON.stringify({ message: { content: 'Olá ' }, done: false }) + '\n');
+        res.write(
+          JSON.stringify({
+            message: { content: 'Ollama!\n```sql\nSELECT 10;\n```' },
+            done: true,
+            prompt_eval_count: 12,
+            eval_count: 8,
+          }) + '\n'
+        );
+        res.end();
+        return;
+      }
+
+      if (url.includes(':streamGenerateContent')) {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+        res.write(
+          `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Olá ' }] } }] })}\n\n`
+        );
+        res.write(
+          `data: ${JSON.stringify({
+            candidates: [{ content: { parts: [{ text: 'Gemini!' }] } }],
+            usageMetadata: { promptTokenCount: 20, candidatesTokenCount: 9 },
+          })}\n\n`
+        );
+        res.end();
+        return;
+      }
+
+      if (url === '/api/v1/chat/completions' || url === '/v1/chat/completions') {
+        const label = url.startsWith('/api/v1') ? 'OpenRouter!' : 'OpenAI!';
+        res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+        res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Olá ' } }] })}\n\n`);
+        res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: label } }] })}\n\n`);
+        res.write('data: [DONE]\n\n');
+        res.end();
+        return;
+      }
+
+      if (url === '/v1/messages') {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+        res.write(
+          `event: content_block_delta\ndata: ${JSON.stringify({
+            type: 'content_block_delta',
+            delta: { type: 'text_delta', text: 'Olá ' },
+          })}\n\n`
+        );
+        res.write(
+          `event: content_block_delta\ndata: ${JSON.stringify({
+            type: 'content_block_delta',
+            delta: { type: 'text_delta', text: 'Claude!' },
+          })}\n\n`
+        );
+        res.write(`event: message_stop\ndata: ${JSON.stringify({ type: 'message_stop' })}\n\n`);
+        res.end();
+        return;
+      }
+
+      if (url === '/slow/v1/chat/completions') {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+        res.write(
+          `data: ${JSON.stringify({ choices: [{ delta: { content: 'Parcial ' } }] })}\n\n`
+        );
+        const timer = setTimeout(() => {
+          res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: 'nunca' } }] })}\n\n`);
+          res.end();
+        }, 5000);
+        req.on('close', () => clearTimeout(timer));
+        return;
+      }
+
+      res.writeHead(404);
+      res.end();
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const addr = server.address();
+    const baseUrl =
+      typeof addr === 'object' && addr ? `http://127.0.0.1:${addr.port}` : 'http://127.0.0.1:0';
+    const mockStreamKey = ['unit', 'stream', 'fixture'].join('-');
+    const env = buildMetadataOnlyContext({ activeView: 'xray', tables: [] });
+    const sys = buildSystemPromptForTask('text_to_sql');
+
+    try {
+      const ollamaChunks: string[] = [];
+      const rOllama = await executeAiCompletionStream(
+        {
+          privacyMode: 'local_ollama_only',
+          provider: 'ollama',
+          baseUrl,
+          model: 'qwen2.5-coder:7b',
+          systemPrompt: sys,
+          userPrompt: 'Explique',
+          metadataEnvelope: env,
+        },
+        undefined,
+        (c) => ollamaChunks.push(c)
+      );
+      expect(ollamaChunks.length).toBeGreaterThanOrEqual(2);
+      expect(rOllama.content).toContain('Olá Ollama!');
+      expect(rOllama.extractedSql).toBe('SELECT 10;');
+
+      const gemChunks: string[] = [];
+      const rGem = await executeAiCompletionStream(
+        {
+          privacyMode: 'metadata_only_cloud',
+          provider: 'gemini',
+          baseUrl,
+          model: 'gemini-2.5-flash',
+          systemPrompt: sys,
+          userPrompt: 'Explique',
+          metadataEnvelope: env,
+        },
+        mockStreamKey,
+        (c) => gemChunks.push(c)
+      );
+      expect(gemChunks).toEqual(['Olá ', 'Gemini!']);
+      expect(rGem.content).toBe('Olá Gemini!');
+
+      const orChunks: string[] = [];
+      const rOr = await executeAiCompletionStream(
+        {
+          privacyMode: 'metadata_only_cloud',
+          provider: 'openrouter',
+          baseUrl: `${baseUrl}/api/v1`,
+          model: 'google/gemini-2.5-flash',
+          systemPrompt: sys,
+          userPrompt: 'Explique',
+          metadataEnvelope: env,
+        },
+        mockStreamKey,
+        (c) => orChunks.push(c)
+      );
+      expect(orChunks).toEqual(['Olá ', 'OpenRouter!']);
+      expect(rOr.content).toBe('Olá OpenRouter!');
+
+      const oaiChunks: string[] = [];
+      const rOai = await executeAiCompletionStream(
+        {
+          privacyMode: 'metadata_only_cloud',
+          provider: 'openai_compatible',
+          baseUrl: `${baseUrl}/v1`,
+          model: 'gpt-4o-mini',
+          systemPrompt: sys,
+          userPrompt: 'Explique',
+          metadataEnvelope: env,
+        },
+        mockStreamKey,
+        (c) => oaiChunks.push(c)
+      );
+      expect(oaiChunks).toEqual(['Olá ', 'OpenAI!']);
+      expect(rOai.content).toBe('Olá OpenAI!');
+
+      const claudeChunks: string[] = [];
+      const rClaude = await executeAiCompletionStream(
+        {
+          privacyMode: 'metadata_only_cloud',
+          provider: 'anthropic',
+          baseUrl,
+          model: 'claude-haiku-5-5',
+          systemPrompt: sys,
+          userPrompt: 'Explique',
+          metadataEnvelope: env,
+        },
+        mockStreamKey,
+        (c) => claudeChunks.push(c)
+      );
+      expect(claudeChunks).toEqual(['Olá ', 'Claude!']);
+      expect(rClaude.content).toBe('Olá Claude!');
+
+      // Teste de cancelamento via AbortSignal preservando conteúdo parcial
+      const ac = new AbortController();
+      const partialChunks: string[] = [];
+      const rAborted = await executeAiCompletionStream(
+        {
+          privacyMode: 'metadata_only_cloud',
+          provider: 'openai_compatible',
+          baseUrl: `${baseUrl}/slow/v1`,
+          model: 'gpt-4o-mini',
+          systemPrompt: sys,
+          userPrompt: 'Explique',
+          metadataEnvelope: env,
+        },
+        mockStreamKey,
+        (c) => {
+          partialChunks.push(c);
+          ac.abort();
+        },
+        ac.signal
+      );
+      expect(partialChunks).toEqual(['Parcial ']);
+      expect(rAborted.content).toContain('Parcial');
     } finally {
       server.close();
     }

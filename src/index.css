@@ -46,6 +46,7 @@
   --da-scrollbar-thumb-hover: #38415A;
   --da-focus-ring: rgba(241, 245, 249, 0.35);
   --da-resize-hover: rgba(148, 163, 184, 0.45);
+  --da-tabstrip-bg: #08090D;
 }
 
 :root[data-theme="light"] {
@@ -86,6 +87,7 @@
   --da-scrollbar-thumb-hover: #94A3B8;
   --da-focus-ring: rgba(15, 23, 42, 0.28);
   --da-resize-hover: rgba(100, 116, 139, 0.4);
+  --da-tabstrip-bg: #E7ECF3;
 }
 
 @layer base {
@@ -128,6 +130,12 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+select option,
+select optgroup {
+  background-color: var(--color-surface);
+  color: var(--color-ink-primary);
 }
 
 .studio-card {

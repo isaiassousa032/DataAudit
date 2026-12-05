@@ -5,6 +5,7 @@ import {
   CornerDownLeft,
   FileCheck2,
   FolderGit2,
+  FolderKanban,
   GitCompareArrows,
   GitMerge,
   HardDrive,
@@ -55,6 +56,7 @@ export function CommandPalette() {
     setCommandPaletteOpen,
     activeView,
     setActiveView,
+    setProjectsModalOpen,
     tables,
     selectedTableName,
     auditReportsByTable,
@@ -220,6 +222,16 @@ export function CommandPalette() {
     }
 
     list.push({
+      id: 'action:projects-modal',
+      section: 'Ações Rápidas',
+      title: 'Projetos & Workspaces Salvos',
+      subtitle: 'Salve ou reabra grupos de fontes, abas SQL, contratos DQ e conexões',
+      keywords: ['projeto', 'workspace', 'salvar', 'abrir', 'sessao', 'project'],
+      icon: <FolderKanban className="w-4 h-4" />,
+      run: () => setProjectsModalOpen(true),
+    });
+
+    list.push({
       id: 'action:load-demo',
       section: 'Ações Rápidas',
       title: 'Carregar Tabela Demo (demo_dirty_orders)',
@@ -254,6 +266,7 @@ export function CommandPalette() {
     runAuditForTable,
     selectedTableName,
     setActiveView,
+    setProjectsModalOpen,
     tables,
     toggleAiDrawer,
     toggleSidebarCollapsed,

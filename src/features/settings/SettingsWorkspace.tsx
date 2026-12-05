@@ -27,7 +27,7 @@ import {
 import { getDataEngine, getDesktopBridge } from '@/core/engine';
 import type { AuditPrivacyMode } from '@/core/storage';
 import type { AiCloudProviderKind, AiProviderKeyStatus } from '@/core/types';
-import { Badge, Button, Kbd } from '@/shared/ui';
+import { Badge, Button, Kbd, Select } from '@/shared/ui';
 
 export function SettingsWorkspace() {
   const { engineSnapshot, preferences, updatePreferences, resetSession, setAiDrawerOpen } =
@@ -538,7 +538,7 @@ export function SettingsWorkspace() {
               <label className="space-y-1">
                 <span className="text-ink-secondary block">Modelo Instalado</span>
                 {ollamaModels.length > 0 ? (
-                  <select
+                  <Select
                     value={preferences.aiOllamaModel}
                     onChange={(e) => void updatePreferences({ aiOllamaModel: e.target.value })}
                     className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-subtle focus:border-border-strong focus:outline-none font-mono text-ink-primary"
@@ -548,7 +548,7 @@ export function SettingsWorkspace() {
                         {m}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 ) : (
                   <input
                     type="text"

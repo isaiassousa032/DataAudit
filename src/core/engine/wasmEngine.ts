@@ -514,6 +514,27 @@ export class WasmDataEngine implements DataEngine {
     });
   }
 
+  async exportQueryToParquetBuffer(sql: string): Promise<Uint8Array> {
+    if (!this.db || !this.conn) {
+      await this.initialize();
+    }
+    const cleanSql = sql.trim().replace(/;+\s*$/, '');
+    if (!cleanSql) {
+      throw new Error('Nenhuma consulta SQL para exportar.');
+    }
+    const tmpFile = `__export_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.parquet`;
+    await this.conn!.query(`COPY (${cleanSql}) TO '${tmpFile}' (FORMAT PARQUET);`);
+    try {
+      return await this.db!.copyFileToBuffer(tmpFile);
+    } finally {
+      try {
+        await this.db!.dropFile(tmpFile);
+      } catch {
+        // ignora limpeza temporária
+      }
+    }
+  }
+
   async cancelQuery(requestId: string): Promise<boolean> {
     if (this.activeRequestId !== requestId || !this.activeReject) {
       return false;

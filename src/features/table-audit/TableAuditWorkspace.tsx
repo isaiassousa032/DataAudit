@@ -7,7 +7,9 @@ import {
   CalendarClock,
   CheckCircle2,
   Code2,
+  Download,
   KeyRound,
+  Printer,
   RefreshCw,
   ShieldAlert,
   Sparkles,
@@ -15,8 +17,14 @@ import {
 } from 'lucide-react';
 import { useAuditStore } from '@/app/store/useAuditStore';
 import { inferScd2ColumnsFromSchema, isTemporalColumnType } from '@/core/audit';
+import {
+  exportAuditReportToHtml,
+  exportHtmlReportToPdf,
+  saveExportedTextFile,
+} from '@/core/exporters';
 import type { AuditExecutiveHighlight } from '@/core/types';
-import { Badge, Button } from '@/shared/ui';
+import { Badge, Button, Select } from '@/shared/ui';
+import { AuditHistoryPanel } from './AuditHistoryPanel';
 import { GrainDiscoveryTab } from './GrainDiscoveryTab';
 import { PiiLgpdTab } from './PiiLgpdTab';
 import { ProfilingOutliersTab } from './ProfilingOutliersTab';
@@ -35,10 +43,13 @@ export function TableAuditWorkspace() {
     openInvestigationSql,
     openTableInDqContracts,
     openTableInTemporalScd2,
+    openAiWithPrompt,
+    preferences,
     setActiveView,
   } = useAuditStore();
 
   const [activeTab, setActiveTab] = useState<AuditTabId>('summary');
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const activeTable = selectedTableName ?? tables[0]?.tableName ?? null;
   const activeTableSchema = tables.find((t) => t.tableName === activeTable);
@@ -136,7 +147,7 @@ export function TableAuditWorkspace() {
         <div className="flex flex-wrap items-center gap-2.5">
           <Activity className="w-4 h-4 text-ink-secondary shrink-0" />
           <span className="text-xs font-semibold text-ink-secondary">Tabela:</span>
-          <select
+          <Select
             value={activeTable ?? ''}
             onChange={(e) => {
               const next = e.target.value;
@@ -145,14 +156,14 @@ export function TableAuditWorkspace() {
                 void runAuditForTable(next);
               }
             }}
-            className="h-7 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
+            className="h-7 px-2.5 min-w-[180px] max-w-[300px] rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
           >
             {tables.map((t) => (
               <option key={t.tableName} value={t.tableName}>
                 {t.tableName} ({t.rowCount.toLocaleString('pt-BR')} linhas)
               </option>
             ))}
-          </select>
+          </Select>
 
           <Button
             size="sm"
@@ -189,6 +200,61 @@ export function TableAuditWorkspace() {
             >
               {scdInference?.looksLikeScd2 ? 'Auditar SCD2' : 'Temporal & SCD2'}
             </Button>
+          )}
+
+          {report && activeTable && (
+            <>
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={<Download className="w-3.5 h-3.5" />}
+                onClick={() => {
+                  const html = exportAuditReportToHtml({
+                    tableReport: report,
+                    options: {
+                      redactRowSamples: preferences.redactSamplesInExports,
+                      title: `Relatório de Auditoria DataAudit — ${activeTable}`,
+                    },
+                  });
+                  void saveExportedTextFile({
+                    defaultFileName: `dataaudit-${activeTable}.html`,
+                    content: html,
+                    mimeType: 'text/html',
+                    filters: [{ name: 'HTML Autônomo', extensions: ['html'] }],
+                  });
+                }}
+                title="Salvar relatório de Raio-X em HTML autônomo offline (LGPD Safe)"
+              >
+                HTML
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={<Printer className="w-3.5 h-3.5" />}
+                disabled={exportingPdf}
+                onClick={async () => {
+                  setExportingPdf(true);
+                  try {
+                    const html = exportAuditReportToHtml({
+                      tableReport: report,
+                      options: {
+                        redactRowSamples: preferences.redactSamplesInExports,
+                        title: `Relatório de Auditoria DataAudit — ${activeTable}`,
+                      },
+                    });
+                    await exportHtmlReportToPdf({
+                      defaultFileName: `dataaudit-${activeTable}.pdf`,
+                      html,
+                    });
+                  } finally {
+                    setExportingPdf(false);
+                  }
+                }}
+                title="Exportar relatório de Raio-X em PDF A4"
+              >
+                {exportingPdf ? 'PDF...' : 'PDF'}
+              </Button>
+            </>
           )}
 
           {report?.samplingApplied.isSampled && (
@@ -265,7 +331,7 @@ export function TableAuditWorkspace() {
         ) : activeTab === 'summary' ? (
           <div className="h-full overflow-y-auto p-5 max-w-6xl mx-auto space-y-5">
             {/* Cards KPI */}
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-3 font-mono tabular-nums">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 font-mono tabular-nums">
               <div className="p-3 rounded-xl bg-surface border border-border-subtle flex flex-col justify-between studio-card">
                 <div className="text-[10px] text-ink-muted whitespace-nowrap truncate">Linhas</div>
                 <div className="text-base font-semibold text-ink-primary mt-1">
@@ -319,6 +385,9 @@ export function TableAuditWorkspace() {
               </div>
             </div>
 
+            {/* Histórico de Health Score ao longo do tempo */}
+            <AuditHistoryPanel tableName={report.tableName} />
+
             {/* Achados Priorizados */}
             <div className="space-y-2.5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
@@ -349,7 +418,7 @@ export function TableAuditWorkspace() {
                       key={h.id}
                       className="rounded-lg border border-border-subtle bg-surface p-3.5 flex flex-wrap items-start justify-between gap-3 hover:border-border-strong transition-colors"
                     >
-                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                      <div className="flex items-start gap-2.5 min-w-[240px] flex-1">
                         {h.severity === 'fail' ? (
                           <AlertOctagon className="w-4 h-4 text-danger shrink-0 mt-0.5" />
                         ) : (
@@ -374,7 +443,7 @@ export function TableAuditWorkspace() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                         <Button
                           size="sm"
                           variant="secondary"
@@ -387,11 +456,25 @@ export function TableAuditWorkspace() {
                             size="sm"
                             variant="secondary"
                             icon={<Code2 className="w-3 h-3" />}
-                            onClick={() => openInvestigationSql(h.investigationSql!)}
+                            onClick={() => openInvestigationSql(h.investigationSql!, h.title.slice(0, 22))}
                           >
                             SQL
                           </Button>
                         )}
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          icon={<Sparkles className="w-3 h-3" />}
+                          onClick={() =>
+                            openAiWithPrompt(
+                              `Explique a causa raiz e gere uma correção em DuckDB SQL para este achado no Raio-X da tabela "${report.tableName}": [${h.severity.toUpperCase()} · ${h.category}] ${h.title} — ${h.detail}`,
+                              { autoSend: true }
+                            )
+                          }
+                          title="Enviar contexto Metadata-Only deste achado para o Assistente IA"
+                        >
+                          Perguntar à IA
+                        </Button>
                       </div>
                     </div>
                   ))}

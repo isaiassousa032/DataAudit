@@ -6,6 +6,7 @@ import {
   ChevronRight,
   FileCheck2,
   FolderGit2,
+  FolderKanban,
   GitCompareArrows,
   GitMerge,
   HardDrive,
@@ -32,6 +33,7 @@ import {
 import { StatusBar } from '@/app/layout/StatusBar';
 import { useAuditStore, type ActiveWorkspaceView } from '@/app/store/useAuditStore';
 import { AiAssistantDrawer } from '@/features/ai-assistant';
+import { ProjectManagerModal } from '@/features/projects';
 import { Badge, Button, Kbd } from '@/shared/ui';
 
 const VIEW_ICONS: Record<ActiveWorkspaceView, ReactNode> = {
@@ -63,6 +65,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     clearBannerError,
     resetSession,
     setCommandPaletteOpen,
+    setProjectsModalOpen,
+    activeProjectName,
     toggleTheme,
     toggleSidebarCollapsed,
     aiDrawerOpen,
@@ -175,16 +179,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               DataAudit
             </span>
             <Badge tone="neutral" className="hidden sm:inline-flex text-[10px] py-0">
-              v0.4.0
+              v0.5.0
             </Badge>
           </button>
 
           {/* Breadcrumb de contexto */}
           <div className="hidden lg:flex items-center gap-1.5 min-w-0 pl-1 text-xs">
             <ChevronRight className="w-3.5 h-3.5 text-ink-muted shrink-0" />
-            <span className="inline-flex items-center gap-1.5 text-ink-primary font-medium truncate">
+            <span className="inline-flex items-center gap-1.5 text-ink-primary font-medium shrink-0">
               <span className="text-ink-secondary">{VIEW_ICONS[activeView]}</span>
-              <span className="truncate">{activeMeta.shortLabel}</span>
+              <span className="whitespace-nowrap">{activeMeta.shortLabel}</span>
             </span>
 
             {selectedTableName && activeView !== 'sources' && activeView !== 'settings' && (
@@ -193,7 +197,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setCommandPaletteOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-elevated/90 hover:bg-elevated border border-border-subtle hover:border-border-strong font-mono text-[11px] text-ink-primary transition-colors cursor-pointer max-w-[190px]"
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-elevated/90 hover:bg-elevated border border-border-subtle hover:border-border-strong font-mono text-[11px] text-ink-primary transition-colors cursor-pointer max-w-[165px]"
                   title="Trocar tabela ativa via Command Palette (Ctrl+K)"
                 >
                   {selectedReport && (
@@ -218,7 +222,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => setCommandPaletteOpen(true)}
-          className="flex-1 max-w-sm h-8 px-2.5 rounded-lg bg-inset hover:bg-elevated/80 border border-border-subtle hover:border-border-strong flex items-center justify-between gap-2 text-xs text-ink-muted hover:text-ink-secondary transition-all cursor-pointer"
+          className="flex-1 min-w-[140px] max-w-[270px] h-8 px-2.5 rounded-lg bg-inset hover:bg-elevated/80 border border-border-subtle hover:border-border-strong flex items-center justify-between gap-2 text-xs text-ink-muted hover:text-ink-secondary transition-all cursor-pointer"
           title="Abrir Command Palette (Ctrl+K)"
         >
           <span className="flex items-center gap-2 min-w-0">
@@ -231,8 +235,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </button>
 
-        {/* Right: AI Copilot Toggle + Theme Toggle + Session Reset */}
+        {/* Right: Projects + AI Copilot Toggle + Theme Toggle + Session Reset */}
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setProjectsModalOpen(true)}
+            className="h-8 px-2.5 rounded-lg border border-border-subtle bg-elevated hover:bg-border-subtle text-ink-primary font-medium text-xs inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-[var(--da-shadow-card)] max-w-[140px]"
+            title="Salvar ou reabrir Projetos / Workspaces"
+          >
+            <FolderKanban className="w-3.5 h-3.5 shrink-0 text-ink-secondary" />
+            <span className="hidden lg:inline truncate">{activeProjectName ?? 'Projetos'}</span>
+          </button>
+
           <button
             type="button"
             onClick={toggleAiDrawer}
@@ -506,6 +520,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Global Command Palette (Ctrl+K) */}
       <CommandPalette />
+
+      {/* Saved Projects / Workspaces Modal */}
+      <ProjectManagerModal />
     </div>
   );
 }

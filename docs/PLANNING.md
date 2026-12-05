@@ -1,6 +1,6 @@
-# DataAudit — Plano de Arquitetura Técnica & Roadmap (`v0.1` → `v0.2` → `v0.3` → `v0.4`)
+# DataAudit — Plano de Arquitetura Técnica & Roadmap (`v0.1` → `v0.2` → `v0.3` → `v0.4` → `v0.5`)
 
-> **Status:** `v0.1.0` (MVP Audit Core + Precision Studio UI), **Fase 2 (`v0.2.0` — Diff/Reconciliação, Temporal/SCD2 e Modelagem ER/Star)**, **Fase 3 (`v0.3.0` — Projetos dbt Locais, Conectores Externos `READ-ONLY` e Assistente IA Strict Privacy)** e **Fase 4 (`v0.4.0` — DataAudit CLI para Scripts & CI/CD)** implementados.  
+> **Status:** `v0.1.0` (MVP Audit Core + Precision Studio UI), **Fase 2 (`v0.2.0` — Diff/Reconciliação, Temporal/SCD2 e Modelagem ER/Star)**, **Fase 3 (`v0.3.0` — Projetos dbt Locais, Conectores Externos `READ-ONLY` e Assistente IA Strict Privacy)**, **Fase 4 (`v0.4.0` — DataAudit CLI para Scripts & CI/CD)** e **Fase 5 (`v0.5.0` — Produtividade Diária: Exportações SQL/HTML/PDF, Multi-Tab Workbench, Projetos/Workspaces, Histórico de Auditorias, IA Streaming + "Perguntar à IA" & GitHub Pages)** implementados.  
 > **Documento de referência oficial** do repositório `DataAudit` (`github.com/isaiassousa032/DataAudit`).  
 > **Inspiração & Reuso:** Motores determinísticos adaptados e desacoplados do DataDojo, sem acoplamento de repositório nem gabaritos educacionais.
 
@@ -130,3 +130,10 @@ flowchart TD
 - **Zero Duplicação de Lógica:** Reaproveita diretamente os 17 motores em `src/core/audit/*`, os exportadores LGPD-safe (`auditReportExporter.ts`, `dbtSchemaYamlExporter.ts`), `NativeDuckDBCore` (via `cli/runtime/nodeDataEngine.ts` com runtime `'node-native'`, timeout com `conn.interrupt()`, temp spill isolado e `SIGINT`) e o scanner dbt compartilhado (`electron/dbtFolderScanner.ts`).
 - **Comandos (`dist-cli/dataaudit.cjs` via `bin: dataaudit`):** `xray`, `diff`, `dbt` (sem boot DuckDB), `temporal`, `scd2`, `check` (YAML/JSON validado por `AuditDqRuleSchema`, leitura direta de `dbt schema.yml`, `--auto` e flags inline) e `lint` (estático ou runtime com `--source` e `--join-audit`).
 - **Privacidade & CI/CD:** Saída formatada no terminal + `--json` / `--md` / `--out` em modo **Metadata-Only (LGPD Safe)** por padrão (opt-in via `--include-samples`), separação estrita `stdout`/`stderr` para pipes e contrato de exit codes (`0` aprovado, `1` falha de qualidade, `2` uso/configuração, `3` runtime/timeout, `130` `SIGINT`).
+
+### Fase 5 — Produtividade Diária, Exportações, Projetos, Histórico & IA Streaming (`v0.5.0`) — Concluída
+- **Exportação SQL Workbench (`.csv`, `.xlsx`, `.parquet`):** `queryResultExporter.ts` com serialização RFC 4180 + BOM, workbooks ExcelJS 100% offline (Node + Browser) e DuckDB zero-copy `COPY (...) TO` para `.parquet`/`.csv` no Desktop e `exportQueryToParquetBuffer` no Wasm.
+- **Relatórios Autônomos HTML & PDF (LGPD-Safe):** `auditHtmlReportExporter.ts` (Dark/Light toggle + `@media print` A4 + 0-leak redaction + escape XSS) e canal IPC `export:printHtmlToPdf` (hidden `BrowserWindow` + `webContents.printToPDF`) no Desktop com fallback `window.print()` no Web.
+- **Dexie v3 (`workbenchTabs`, `savedProjects`, `auditSnapshots`):** SQL Workbench multi-abas persistidas, modal **Projetos / Workspaces** (`ProjectManagerModal.tsx`) com export/import `.dataaudit.json` (0 credenciais) e re-anexação automática de arquivos locais no Desktop, e **Histórico de Auditorias** (`AuditHistoryPanel.tsx`) no Raio-X com sparkline SVG e deltas entre execuções.
+- **IA Streaming Token-a-Token & Botão "Perguntar à IA":** `executeAiCompletionStream` (Ollama NDJSON + Gemini/OpenRouter/OpenAI/Anthropic SSE) com streaming IPC (`ai:completeStreamStart`/`Cancel`/`Event`) e botão `Parar`, além de botões 1-clique **"Perguntar à IA"** em cada achado crítico dos 5 workspaces (Raio-X, JOINs/Linter, Temporal/SCD2, ER/Star e Projetos `dbt`).
+- **GitHub Pages Automático:** `.github/workflows/pages.yml` + `docs/.nojekyll` publicando `docs/index.html` e `docs/architecture.html` continuamente na `main`.

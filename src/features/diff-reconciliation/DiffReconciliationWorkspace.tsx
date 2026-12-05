@@ -36,7 +36,7 @@ import type {
   SchemaDriftKind,
   SchemaDriftReport,
 } from '@/core/types';
-import { Badge, Button, type BadgeTone } from '@/shared/ui';
+import { Badge, Button, Select, type BadgeTone } from '@/shared/ui';
 
 type WorkspaceMode = 'diff' | 'reconciliation';
 type DiffResultTab = 'drift' | 'rows';
@@ -518,7 +518,7 @@ export function DiffReconciliationWorkspace() {
           <div className="px-4 py-3 border-b border-border-subtle bg-surface/60 flex flex-wrap items-end gap-3 shrink-0 text-xs">
             <label className="space-y-1 min-w-[170px]">
               <span className="text-[11px] text-ink-muted block">Tabela Origem (A / Lote Antigo)</span>
-              <select
+              <Select
                 value={sourceTable}
                 onChange={(e) => setSourceTable(e.target.value)}
                 className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -528,7 +528,7 @@ export function DiffReconciliationWorkspace() {
                     {t.tableName} ({t.rowCount.toLocaleString('pt-BR')})
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <Button
@@ -545,7 +545,7 @@ export function DiffReconciliationWorkspace() {
 
             <label className="space-y-1 min-w-[170px]">
               <span className="text-[11px] text-ink-muted block">Tabela Destino (B / Lote Novo)</span>
-              <select
+              <Select
                 value={targetTable}
                 onChange={(e) => setTargetTable(e.target.value)}
                 className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -555,12 +555,12 @@ export function DiffReconciliationWorkspace() {
                     {t.tableName} ({t.rowCount.toLocaleString('pt-BR')})
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="space-y-1 min-w-[155px]">
               <span className="text-[11px] text-ink-muted block">Chave Primária (opcional)</span>
-              <select
+              <Select
                 value={keyColumn}
                 onChange={(e) => setKeyColumn(e.target.value)}
                 className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -571,7 +571,7 @@ export function DiffReconciliationWorkspace() {
                     {col}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="inline-flex items-center gap-1.5 h-8 text-xs text-ink-secondary cursor-pointer select-none">
@@ -1063,7 +1063,7 @@ export function DiffReconciliationWorkspace() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <label className="space-y-1">
                 <span className="text-[11px] text-ink-muted block">Estágio 1 — Bronze</span>
-                <select
+                <Select
                   value={bronzeTable}
                   onChange={(e) => setBronzeTable(e.target.value)}
                   className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -1073,12 +1073,12 @@ export function DiffReconciliationWorkspace() {
                       {t.tableName} ({t.rowCount.toLocaleString('pt-BR')})
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
 
               <label className="space-y-1">
                 <span className="text-[11px] text-ink-muted block">Estágio 2 — Silver</span>
-                <select
+                <Select
                   value={silverTable}
                   onChange={(e) => setSilverTable(e.target.value)}
                   className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -1088,14 +1088,14 @@ export function DiffReconciliationWorkspace() {
                       {t.tableName} ({t.rowCount.toLocaleString('pt-BR')})
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
 
               <label className="space-y-1">
                 <span className="text-[11px] text-ink-muted block">
                   Estágio 3 — Gold (opcional)
                 </span>
-                <select
+                <Select
                   value={goldTable}
                   onChange={(e) => setGoldTable(e.target.value)}
                   className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -1106,7 +1106,7 @@ export function DiffReconciliationWorkspace() {
                       {t.tableName} ({t.rowCount.toLocaleString('pt-BR')})
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
 
@@ -1115,7 +1115,7 @@ export function DiffReconciliationWorkspace() {
                 <span className="text-[11px] text-ink-muted block">
                   Coluna Chave (para COUNT DISTINCT e SQL de faltantes)
                 </span>
-                <select
+                <Select
                   value={reconKeyCol}
                   onChange={(e) => setReconKeyCol(e.target.value)}
                   className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -1126,7 +1126,7 @@ export function DiffReconciliationWorkspace() {
                       {c.name} ({c.type})
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
 
               <label className="space-y-1">
@@ -1152,7 +1152,7 @@ export function DiffReconciliationWorkspace() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <select
+                <Select
                   value={newMetricCol}
                   onChange={(e) => setNewMetricCol(e.target.value)}
                   className="h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -1162,9 +1162,9 @@ export function DiffReconciliationWorkspace() {
                       {c.name} ({c.type})
                     </option>
                   ))}
-                </select>
+                </Select>
 
-                <select
+                <Select
                   value={newMetricAgg}
                   onChange={(e) => setNewMetricAgg(e.target.value as ReconciliationAgg)}
                   className="h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
@@ -1174,7 +1174,7 @@ export function DiffReconciliationWorkspace() {
                   <option value="min">MIN</option>
                   <option value="max">MAX</option>
                   <option value="count_non_null">COUNT (não nulos)</option>
-                </select>
+                </Select>
 
                 <input
                   type="number"

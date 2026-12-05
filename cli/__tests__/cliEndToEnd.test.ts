@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CLI_VERSION } from '../exitCodes';
 
 const CLI_BIN = path.resolve(process.cwd(), 'dist-cli', 'dataaudit.cjs');
 const FIXTURES_DIR = path.resolve(process.cwd(), 'tests', 'fixtures', 'generated');
@@ -49,7 +50,7 @@ describe('DataAudit CLI E2E (binário compilado dist-cli/dataaudit.cjs)', () => 
   it('exibe versão e ajuda com exit code 0', () => {
     const v = runBin(['--version']);
     expect(v.status).toBe(0);
-    expect(v.stdout).toContain('dataaudit v0.4.0');
+    expect(v.stdout).toContain(`dataaudit v${CLI_VERSION}`);
 
     const h = runBin(['--help']);
     expect(h.status).toBe(0);

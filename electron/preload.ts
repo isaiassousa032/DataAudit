@@ -7,8 +7,12 @@ import type {
 import type {
   ElectronDataAuditBridge,
   PickFilesOptions,
+  PickSavePathOptions,
+  PrintHtmlToPdfOptions,
+  SaveBinaryFileOptions,
   SaveTextFileOptions,
 } from './ipcProtocol';
+import type { AiStreamEvent } from '@/core/types/ai';
 
 const bridge: ElectronDataAuditBridge = {
   isDesktop: true,
@@ -37,6 +41,12 @@ const bridge: ElectronDataAuditBridge = {
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   saveTextFile: (options: SaveTextFileOptions) =>
     ipcRenderer.invoke('dialog:saveTextFile', options),
+  saveBinaryFile: (options: SaveBinaryFileOptions) =>
+    ipcRenderer.invoke('dialog:saveBinaryFile', options),
+  pickSavePath: (options: PickSavePathOptions) =>
+    ipcRenderer.invoke('dialog:pickSavePath', options),
+  printHtmlToPdf: (options: PrintHtmlToPdfOptions) =>
+    ipcRenderer.invoke('export:printHtmlToPdf', options),
 
   listConnectorProfiles: () => ipcRenderer.invoke('connectors:listProfiles'),
   saveConnectorProfile: (input) => ipcRenderer.invoke('connectors:saveProfile', input),
@@ -51,6 +61,18 @@ const bridge: ElectronDataAuditBridge = {
   deleteAiProviderKey: (provider) => ipcRenderer.invoke('ai:deleteKey', provider),
   listOllamaModels: (baseUrl) => ipcRenderer.invoke('ai:listOllamaModels', baseUrl),
   runAiCompletion: (request) => ipcRenderer.invoke('ai:complete', request),
+  startAiStream: (streamId, request) =>
+    ipcRenderer.invoke('ai:completeStreamStart', streamId, request),
+  cancelAiStream: (streamId) => ipcRenderer.invoke('ai:completeStreamCancel', streamId),
+  onAiStreamEvent: (listener: (event: AiStreamEvent) => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, payload: AiStreamEvent) => {
+      listener(payload);
+    };
+    ipcRenderer.on('ai:streamEvent', wrapped);
+    return () => {
+      ipcRenderer.removeListener('ai:streamEvent', wrapped);
+    };
+  },
 };
 
 contextBridge.exposeInMainWorld('dataAuditBridge', bridge);
