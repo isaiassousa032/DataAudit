@@ -31,6 +31,9 @@ const bridge: ElectronDataAuditBridge = {
   resetSession: () => ipcRenderer.invoke('duckdb:resetSession'),
 
   pickFiles: (options?: PickFilesOptions) => ipcRenderer.invoke('dialog:pickFiles', options),
+  pickDirectory: (title?: string) => ipcRenderer.invoke('dialog:pickDirectory', title),
+  scanDbtProjectFolder: (dirPath: string) =>
+    ipcRenderer.invoke('dbt:scanProjectFolder', dirPath),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   saveTextFile: (options: SaveTextFileOptions) =>
     ipcRenderer.invoke('dialog:saveTextFile', options),

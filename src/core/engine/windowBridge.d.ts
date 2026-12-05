@@ -7,6 +7,7 @@ import type {
   RuntimeLimitsConfig,
   TableSchemaInfo,
 } from './types';
+import type { DbtProjectScanResult } from '@/core/types/dbtProject';
 
 export interface NativeDialogFilter {
   name: string;
@@ -42,6 +43,8 @@ export interface DataAuditDesktopBridge {
   resetSession(): Promise<DataEngineSnapshot>;
 
   pickFiles(options?: PickFilesOptions): Promise<string[]>;
+  pickDirectory(title?: string): Promise<string | null>;
+  scanDbtProjectFolder(dirPath: string): Promise<DbtProjectScanResult>;
   getPathForFile(file: File): string;
   saveTextFile(options: SaveTextFileOptions): Promise<{ saved: boolean; filePath?: string }>;
 }

@@ -160,6 +160,11 @@ export function SettingsWorkspace() {
               <Kbd>Alt</Kbd>
               <Kbd>1..9</Kbd> Telas
             </span>
+            <span className="inline-flex items-center gap-1">
+              <Kbd>Ctrl</Kbd>
+              <Kbd>Shift</Kbd>
+              <Kbd>D</Kbd> dbt
+            </span>
           </div>
         </div>
       </div>
