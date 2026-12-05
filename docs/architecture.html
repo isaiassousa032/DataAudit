@@ -1,0 +1,1280 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataAudit v0.2.0 — Documentação Técnica &amp; Arquitetura</title>
+  <style>
+    :root,
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #0A0C10;
+      --surface: #111319;
+      --elevated: #1A1E27;
+      --inset: #08090D;
+      --border-subtle: #232733;
+      --border-strong: #313747;
+      --btn-primary: #F1F5F9;
+      --btn-primary-hover: #FFFFFF;
+      --btn-primary-ink: #090B10;
+      --ok: #34D399;
+      --info: #38BDF8;
+      --warn: #FBBF24;
+      --danger: #F87171;
+      --violet: #A78BFA;
+      --ink-primary: #F1F4F9;
+      --ink-secondary: #98A2B8;
+      --ink-muted: #667085;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, ui-monospace, monospace;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --canvas: #F5F7FA;
+      --surface: #FFFFFF;
+      --elevated: #ECEFF4;
+      --inset: #F8FAFC;
+      --border-subtle: #E2E7EF;
+      --border-strong: #CBD4E1;
+      --btn-primary: #0F172A;
+      --btn-primary-hover: #1E293B;
+      --btn-primary-ink: #FFFFFF;
+      --ok: #059669;
+      --info: #0284C7;
+      --warn: #B45309;
+      --danger: #DC2626;
+      --violet: #7C3AED;
+      --ink-primary: #0F172A;
+      --ink-secondary: #475569;
+      --ink-muted: #64748B;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--ink-primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      padding: 0.12rem 0.36rem;
+      border-radius: 5px;
+      background: var(--elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-primary);
+    }
+
+    pre {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      background: var(--inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      color: var(--ink-primary);
+    }
+
+    pre code { background: transparent; border: none; padding: 0; font-size: inherit; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 52px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 14px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+
+    /* Segmented doc switcher */
+    .doc-switcher {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--inset);
+      border: 1px solid var(--border-subtle);
+      gap: 2px;
+    }
+
+    .doc-switch-link {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      transition: all 120ms ease;
+    }
+    .doc-switch-link:hover { color: var(--ink-primary); text-decoration: none; }
+    .doc-switch-link.active {
+      background: var(--elevated);
+      color: var(--ink-primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-card);
+    }
+
+    .search-wrap {
+      flex: 1;
+      max-width: 380px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 64px 0 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--inset);
+      color: var(--ink-primary);
+      font-size: 12.5px;
+      font-family: var(--font-sans);
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+    .search-input:focus { border-color: var(--border-strong); }
+    .search-input::placeholder { color: var(--ink-muted); }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+      font-size: 13px;
+    }
+
+    .search-kbd {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      gap: 3px;
+      pointer-events: none;
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--elevated);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: var(--elevated);
+      color: var(--ink-primary);
+      transition: background 140ms ease, border-color 140ms ease;
+      white-space: nowrap;
+      font-family: var(--font-sans);
+    }
+    .btn:hover { background: var(--border-subtle); border-color: var(--border-strong); text-decoration: none; }
+    .btn:focus:not(:focus-visible), .tab-btn:focus:not(:focus-visible) { outline: none; }
+
+    .btn-primary {
+      background: var(--btn-primary);
+      color: var(--btn-primary-ink);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--btn-primary-hover); border-color: transparent; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--elevated);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      line-height: 1.4;
+    }
+    .badge-muted { color: var(--ink-secondary); }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-ok { background: var(--ok); }
+    .dot-info { background: var(--info); }
+    .dot-warn { background: var(--warn); }
+    .dot-danger { background: var(--danger); }
+    .dot-violet { background: var(--violet); }
+
+    /* Layout Shell */
+    .shell {
+      display: grid;
+      grid-template-columns: 268px minmax(0, 1fr);
+      min-height: calc(100vh - 52px);
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static !important;
+        height: auto !important;
+        border-right: none !important;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .search-wrap { display: none; }
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 52px;
+      height: calc(100vh - 52px);
+      overflow-y: auto;
+      padding: 18px 14px;
+      border-right: 1px solid var(--border-subtle);
+      background: var(--surface);
+    }
+
+    .toc-group { margin-bottom: 16px; }
+
+    .toc-heading {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      padding: 0 10px 6px;
+    }
+
+    .toc-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      border: 1px solid transparent;
+      margin-bottom: 2px;
+      transition: all 120ms ease;
+    }
+    .toc-link:hover { background: var(--elevated); color: var(--ink-primary); text-decoration: none; }
+    .toc-link.active {
+      background: var(--elevated);
+      color: var(--ink-primary);
+      font-weight: 600;
+      border-color: var(--border-subtle);
+      box-shadow: var(--shadow-card);
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    /* Content */
+    .content {
+      padding: 30px 40px 72px;
+      max-width: 1060px;
+      width: 100%;
+    }
+    @media (max-width: 720px) { .content { padding: 20px 16px 48px; } }
+
+    section { scroll-margin-top: 72px; margin-bottom: 50px; }
+
+    .hero {
+      padding: 28px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 36px;
+    }
+
+    .hero-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 27px;
+      line-height: 1.22;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+    }
+
+    .lead { margin: 0 0 20px; font-size: 14.5px; color: var(--ink-secondary); max-width: 780px; }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .sec-index {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    h3 { margin: 22px 0 8px; font-size: 14.5px; font-weight: 600; color: var(--ink-primary); }
+    p { margin: 8px 0 12px; color: var(--ink-secondary); }
+    strong { color: var(--ink-primary); }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-card {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--canvas);
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+
+    /* Cards & Grids */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .card {
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .card-title { font-size: 13.5px; font-weight: 600; color: var(--ink-primary); }
+    .card-desc { margin: 0; font-size: 12.5px; color: var(--ink-secondary); line-height: 1.55; }
+    .card-list { margin: 4px 0 0; padding-left: 16px; font-size: 12.5px; color: var(--ink-secondary); }
+    .card-list li { margin-bottom: 4px; }
+
+    /* Callouts */
+    .callout {
+      padding: 13px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--info);
+      background: var(--surface);
+      margin: 14px 0;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+    .callout.ok { border-left-color: var(--ok); }
+    .callout.warn { border-left-color: var(--warn); }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      background: var(--surface);
+      margin-top: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      background: var(--elevated);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--ink-secondary);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: color-mix(in oklab, var(--elevated) 45%, transparent); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 14px 0 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: all 120ms ease;
+    }
+    .tab-btn:hover { color: var(--ink-primary); background: var(--elevated); }
+    .tab-btn.active {
+      background: var(--btn-primary);
+      color: var(--btn-primary-ink);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Code blocks */
+    .code-block { position: relative; margin-top: 12px; }
+
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: var(--elevated); color: var(--ink-primary); border-color: var(--border-strong); }
+
+    /* SVG Diagram */
+    .diagram-box {
+      margin-top: 14px;
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      overflow-x: auto;
+    }
+
+    .diagram-box svg { width: 100%; min-width: 720px; height: auto; display: block; }
+
+    /* Timeline */
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .milestone {
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+    }
+
+    .milestone-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .milestone-ver { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--ink-primary); }
+
+    /* Search feedback */
+    .search-status {
+      display: none;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      align-items: center;
+      justify-content: space-between;
+    }
+    .search-status.visible { display: flex; }
+    .hidden-by-search { display: none !important; }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    @media print {
+      .topbar, .sidebar, .copy-btn, .search-status { display: none !important; }
+      .shell { display: block; }
+      .content { max-width: 100%; padding: 0; }
+      .tab-panel { display: block !important; margin-bottom: 18px; }
+      body { background: #fff; color: #0F172A; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-title">DataAudit</span>
+        <span class="badge"><span class="dot dot-ok"></span>v0.2.0</span>
+      </div>
+
+      <nav class="doc-switcher" aria-label="Alternar documentação">
+        <a class="doc-switch-link" href="index.html">Guia de Uso</a>
+        <a class="doc-switch-link active" href="architecture.html">Arquitetura</a>
+      </nav>
+    </div>
+
+    <div class="search-wrap">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input
+        id="docSearch"
+        class="search-input"
+        type="search"
+        placeholder="Filtrar motores, regras, testes, IPC..."
+        autocomplete="off"
+      />
+      <span class="search-kbd" aria-hidden="true">
+        <span class="kbd">Ctrl</span>
+        <span class="kbd">K</span>
+      </span>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="themeToggle" class="btn" type="button" title="Alternar tema Claro / Escuro">
+        <span id="themeLabel">Modo Claro</span>
+      </button>
+      <a
+        class="btn btn-primary"
+        href="https://github.com/isaiassousa032/DataAudit"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        GitHub
+      </a>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- Left Sidebar TOC -->
+    <aside class="sidebar" aria-label="Navegação da arquitetura">
+      <div class="toc-group">
+        <div class="toc-heading">Fundação</div>
+        <a class="toc-link active" href="#visao-geral"><span>Visão Geral</span><span class="toc-num">01</span></a>
+        <a class="toc-link" href="#arquitetura"><span>Arquitetura &amp; DataEngine</span><span class="toc-num">02</span></a>
+        <a class="toc-link" href="#desktop-vs-web"><span>Desktop vs. Web Fallback</span><span class="toc-num">03</span></a>
+      </div>
+
+      <div class="toc-group">
+        <div class="toc-heading">Núcleo Determinístico</div>
+        <a class="toc-link" href="#motores"><span>15 Motores de Auditoria</span><span class="toc-num">04</span></a>
+        <a class="toc-link" href="#regras"><span>IDs das 29 Regras</span><span class="toc-num">05</span></a>
+        <a class="toc-link" href="#exportadores"><span>Exportadores &amp; LGPD</span><span class="toc-num">06</span></a>
+      </div>
+
+      <div class="toc-group">
+        <div class="toc-heading">Engenharia &amp; Operação</div>
+        <a class="toc-link" href="#estrutura-stack"><span>Estrutura &amp; Stack</span><span class="toc-num">07</span></a>
+        <a class="toc-link" href="#desenvolvimento"><span>Dev, Vitest &amp; CI/CD</span><span class="toc-num">08</span></a>
+        <a class="toc-link" href="#roadmap"><span>Roadmap Técnico</span><span class="toc-num">09</span></a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="content">
+      <div id="searchStatus" class="search-status">
+        <span id="searchStatusText"></span>
+        <button id="clearSearchBtn" class="btn" type="button" style="height:26px;font-size:11px;">Limpar filtro</button>
+      </div>
+
+      <!-- Hero -->
+      <div class="hero" id="visao-geral">
+        <div class="hero-eyebrow">
+          <span class="badge"><span class="dot dot-ok"></span>Release v0.2.0</span>
+          <span class="badge"><span class="dot dot-info"></span>Electron 35 + @duckdb/node-api v1.4.5</span>
+          <span class="badge"><span class="dot dot-violet"></span>Web Fallback DuckDB-Wasm v1.4.3</span>
+          <span class="badge badge-muted">Referência Técnica</span>
+        </div>
+        <h1>Documentação Técnica &amp; Arquitetura</h1>
+        <p class="lead">
+          Visão arquitetural do <strong>DataAudit</strong> para desenvolvedores, mantenedores e revisões de segurança: desacoplamento via <code>DataEngine</code>, isolamento em <code>utilityProcess</code>, catálogo dos 15 motores determinísticos, contratos das 29 regras, otimização do pacote Electron e pipeline CI/CD. Para instruções práticas do dia a dia, acesse o <a href="index.html"><strong>Guia de Uso</strong></a>.
+        </p>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Workspaces UI</div>
+            <div class="kpi-value">9</div>
+            <div class="kpi-sub">React 19 · Precision Studio</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Motores Audit</div>
+            <div class="kpi-value">15</div>
+            <div class="kpi-sub">Agnósticos de runtime</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Regras &amp; Checks</div>
+            <div class="kpi-value">29</div>
+            <div class="kpi-sub">10 ER · 6 SQL · 6 SCD2 · 7 DQ</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Suíte Vitest</div>
+            <div class="kpi-value">43/43</div>
+            <div class="kpi-sub">10 suites · DuckDB nativo real</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Pacote Desktop</div>
+            <div class="kpi-value">38,97 MB</div>
+            <div class="kpi-sub">app.asar (-78% vs. raw)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 02. Arquitetura -->
+      <section id="arquitetura">
+        <h2><span class="sec-index">02</span> Arquitetura em 4 Camadas &amp; Interface <code>DataEngine</code></h2>
+        <p>
+          O princípio central do projeto é o isolamento estrito entre apresentação, lógica determinística de auditoria e runtime analítico. Nenhum módulo em <code>src/features/*</code> ou <code>src/core/audit/*</code> importa Electron, Node <code>fs</code> ou <code>@duckdb/duckdb-wasm</code>: todos recebem <code>DataEngine</code> por injeção de dependência.
+        </p>
+
+        <div class="diagram-box" aria-label="Diagrama de Arquitetura em 4 Camadas do DataAudit">
+          <svg viewBox="0 0 920 430" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ink-muted)" />
+              </marker>
+            </defs>
+
+            <!-- Layer 1: UI -->
+            <rect x="16" y="14" width="888" height="86" rx="10" fill="var(--canvas)" stroke="var(--border-strong)" stroke-width="1.2"/>
+            <text x="32" y="36" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10" font-weight="600">CAMADA DE APRESENTAÇÃO · REACT 19 + TYPESCRIPT + TAILWIND V4 (PRECISION STUDIO DARK/LIGHT)</text>
+            <g font-family="var(--font-sans)" font-size="11" fill="var(--ink-primary)">
+              <rect x="32" y="48" width="95" height="38" rx="6" fill="var(--elevated)" stroke="var(--border-subtle)"/>
+              <text x="79" y="71" text-anchor="middle">Fontes</text>
+              <rect x="137" y="48" width="95" height="38" rx="6" fill="var(--elevated)" stroke="var(--border-subtle)"/>
+              <text x="184" y="71" text-anchor="middle">Raio-X</text>
+              <rect x="242" y="48" width="108" height="38" rx="6" fill="var(--elevated)" stroke="var(--border-subtle)"/>
+              <text x="296" y="71" text-anchor="middle">SQL Workbench</text>
+              <rect x="360" y="48" width="102" height="38" rx="6" fill="var(--elevated)" stroke="var(--border-subtle)"/>
+              <text x="411" y="71" text-anchor="middle">JOINs / Linter</text>
+              <rect x="472" y="48" width="102" height="38" rx="6" fill="var(--elevated)" stroke="var(--border-subtle)"/>
+              <text x="523" y="71" text-anchor="middle">Contratos DQ</text>
+              <rect x="584" y="48" width="96" height="38" rx="6" fill="var(--elevated)" stroke="var(--border-subtle)"/>
+              <text x="632" y="71" text-anchor="middle">Diff / Recon</text>
+              <rect x="690" y="48" width="100" height="38" rx="6" fill="var(--elevated)" stroke="var(--border-subtle)"/>
+              <text x="740" y="71" text-anchor="middle">Temporal/SCD2</text>
+              <rect x="800" y="48" width="88" height="38" rx="6" fill="var(--elevated)" stroke="var(--border-subtle)"/>
+              <text x="844" y="71" text-anchor="middle">ER / Star</text>
+            </g>
+
+            <!-- Arrow UI -> Audit Core -->
+            <line x1="460" y1="100" x2="460" y2="124" stroke="var(--ink-muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+            <!-- Layer 2: Audit Core -->
+            <rect x="16" y="128" width="888" height="82" rx="10" fill="var(--canvas)" stroke="var(--border-strong)" stroke-width="1.2"/>
+            <text x="32" y="150" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10" font-weight="600">MOTORES DETERMINÍSTICOS AGNÓSTICOS (src/core/audit/*) &amp; EXPORTADORES LGPD (src/core/exporters/*)</text>
+            <g font-family="var(--font-mono)" font-size="10.5" fill="var(--ink-primary)">
+              <rect x="32" y="162" width="160" height="34" rx="6" fill="var(--surface)" stroke="var(--border-subtle)"/>
+              <text x="112" y="183" text-anchor="middle">Raio-X (4 engines)</text>
+              <rect x="204" y="162" width="160" height="34" rx="6" fill="var(--surface)" stroke="var(--border-subtle)"/>
+              <text x="284" y="183" text-anchor="middle">JOINs + SQL Linter</text>
+              <rect x="376" y="162" width="160" height="34" rx="6" fill="var(--surface)" stroke="var(--border-subtle)"/>
+              <text x="456" y="183" text-anchor="middle">DQ + dbt + LGPD</text>
+              <rect x="548" y="162" width="164" height="34" rx="6" fill="var(--surface)" stroke="var(--border-subtle)"/>
+              <text x="630" y="183" text-anchor="middle">Diff + Temporal/SCD2</text>
+              <rect x="724" y="162" width="164" height="34" rx="6" fill="var(--surface)" stroke="var(--border-subtle)"/>
+              <text x="806" y="183" text-anchor="middle">ER/Star + DDL/DBML</text>
+            </g>
+
+            <!-- Arrow Audit Core -> DataEngine -->
+            <line x1="460" y1="210" x2="460" y2="234" stroke="var(--ink-muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+            <!-- Layer 3: DataEngine Interface -->
+            <rect x="220" y="238" width="480" height="44" rx="8" fill="var(--elevated)" stroke="var(--info)" stroke-width="1.4"/>
+            <text x="460" y="258" text-anchor="middle" fill="var(--ink-primary)" font-family="var(--font-mono)" font-size="12" font-weight="700">DataEngine Interface + Runtime Factory</text>
+            <text x="460" y="274" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-mono)" font-size="10">registerSource · listTables · executeQuery · cancelQuery · resetSession</text>
+
+            <!-- Split Arrows -->
+            <path d="M 340 282 L 340 300 L 235 300 L 235 316" fill="none" stroke="var(--ink-muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
+            <path d="M 580 282 L 580 300 L 685 300 L 685 316" fill="none" stroke="var(--ink-muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+            <!-- Layer 4A: Desktop Native -->
+            <rect x="16" y="320" width="434" height="96" rx="10" fill="var(--canvas)" stroke="var(--ok)" stroke-width="1.3"/>
+            <circle cx="34" cy="340" r="4" fill="var(--ok)"/>
+            <text x="46" y="344" fill="var(--ink-primary)" font-family="var(--font-mono)" font-size="11.5" font-weight="700">Desktop Runtime (Electron 35 + @duckdb/node-api v1.4.5)</text>
+            <text x="34" y="366" fill="var(--ink-secondary)" font-family="var(--font-mono)" font-size="10.5">• ElectronDataEngine ↔ Preload (contextBridge + webUtils)</text>
+            <text x="34" y="384" fill="var(--ink-secondary)" font-family="var(--font-mono)" font-size="10.5">• utilityProcess.fork() isolado + NativeDuckDBCore (C++ N-API)</text>
+            <text x="34" y="402" fill="var(--ink-secondary)" font-family="var(--font-mono)" font-size="10.5">• Zero-Copy VIEW SSD · Globs · ATTACH READ_ONLY · conn.interrupt()</text>
+
+            <!-- Layer 4B: Web Fallback -->
+            <rect x="470" y="320" width="434" height="96" rx="10" fill="var(--canvas)" stroke="var(--warn)" stroke-width="1.3"/>
+            <circle cx="488" cy="340" r="4" fill="var(--warn)"/>
+            <text x="500" y="344" fill="var(--ink-primary)" font-family="var(--font-mono)" font-size="11.5" font-weight="700">Web Fallback Runtime (@duckdb/duckdb-wasm v1.4.3)</text>
+            <text x="488" y="366" fill="var(--ink-secondary)" font-family="var(--font-mono)" font-size="10.5">• WasmDataEngine ↔ Dedicated Web Worker (self-hosted)</text>
+            <text x="488" y="384" fill="var(--ink-secondary)" font-family="var(--font-mono)" font-size="10.5">• Virtual FS (registerFileBuffer) + ExcelJS 100% offline</text>
+            <text x="488" y="402" fill="var(--ink-secondary)" font-family="var(--font-mono)" font-size="10.5">• Zero instalação (intranet / notebooks sem permissão .exe)</text>
+          </svg>
+        </div>
+
+        <div class="card-grid">
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">Isolamento em <code>utilityProcess</code></span>
+              <span class="badge"><span class="dot dot-ok"></span>Anti-Freeze</span>
+            </div>
+            <p class="card-desc">
+              No Desktop, <code>electron/duckdbWorker.ts</code> roda via <code>utilityProcess.fork()</code>, mantendo o processo principal e a UI livres de bloqueio. Queries pesadas sofrem cancelamento nativo em C++ via <code>connection.interrupt()</code> e o worker sofre respawn automático após timeout ou crash.
+            </p>
+          </div>
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">Endurecimento de Segurança Electron</span>
+              <span class="badge"><span class="dot dot-info"></span>Sandboxed</span>
+            </div>
+            <p class="card-desc">
+              Renderer endurecido com <code>contextIsolation: true</code>, <code>nodeIntegration: false</code>, <code>sandbox: true</code>, <code>contextBridge</code> mínimo em <code>electron/preload.ts</code> e resolução segura de arquivos arrastados via <code>webUtils.getPathForFile(file)</code>.
+            </p>
+          </div>
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">Paridade Wasm/Nativo &amp; Amostragem</span>
+              <span class="badge"><span class="dot dot-violet"></span>Arrow 128-bit</span>
+            </div>
+            <p class="card-desc">
+              <code>valueSerializer.ts</code> normaliza BigInt, datas e Apache Arrow 128-bit <code>Decimal[Pe+S]</code> entre Node-API e Wasm; agregações usam <code>COUNT(*) FILTER</code> para garantir <code>BIGINT</code>. Acima de <code>500k</code> linhas, scans custosos empregam <code>USING SAMPLE 100000 ROWS</code> com override sob demanda.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03. Desktop vs Web -->
+      <section id="desktop-vs-web">
+        <h2><span class="sec-index">03</span> Matriz de Runtime: Desktop vs. Web Fallback</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Capacidade</th>
+                <th>Desktop (<code>ElectronDataEngine</code>)</th>
+                <th>Web Fallback (<code>WasmDataEngine</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="searchable-item"><td><strong>Offline Only / Zero Upload</strong></td><td><span class="badge"><span class="dot dot-ok"></span>Sim</span></td><td><span class="badge"><span class="dot dot-ok"></span>Sim (<code>public/duckdb/</code> self-hosted)</span></td></tr>
+              <tr class="searchable-item"><td><strong>Leitura Zero-Copy SSD (<code>VIEW</code>)</strong></td><td><span class="badge"><span class="dot dot-ok"></span>Sim (multi-GB)</span></td><td><span class="badge badge-muted">Memória da aba (~300 MB)</span></td></tr>
+              <tr class="searchable-item"><td><strong>Disk Spilling (<code>temp_directory</code>)</strong></td><td><span class="badge"><span class="dot dot-ok"></span>Sim</span></td><td><span class="badge badge-muted">Desktop only</span></td></tr>
+              <tr class="searchable-item"><td><strong>Padrões Glob (<code>vendas/*.parquet</code>)</strong></td><td><span class="badge"><span class="dot dot-ok"></span>Sim</span></td><td><span class="badge badge-muted">Desktop only</span></td></tr>
+              <tr class="searchable-item"><td><strong>Anexar <code>.duckdb</code> (<code>ATTACH READ_ONLY</code>)</strong></td><td><span class="badge"><span class="dot dot-ok"></span>Sim</span></td><td><span class="badge badge-muted">Desktop only</span></td></tr>
+              <tr class="searchable-item"><td><strong>Excel <code>.xlsx</code> Multi-Abas Offline</strong></td><td><span class="badge"><span class="dot dot-ok"></span>ExcelJS (Node)</span></td><td><span class="badge"><span class="dot dot-ok"></span>ExcelJS (Browser)</span></td></tr>
+              <tr class="searchable-item"><td><strong>Cancelamento de Queries</strong></td><td><span class="badge"><span class="dot dot-ok"></span><code>conn.interrupt()</code></span></td><td><span class="badge"><span class="dot dot-info"></span>Worker Respawn</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 04. Catálogo de Motores -->
+      <section id="motores">
+        <h2><span class="sec-index">04</span> Catálogo dos 15 Motores Determinísticos (<code>src/core/audit/*</code>)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Arquivo</th><th>Fase</th><th>Responsabilidade &amp; Detalhes Técnicos</th></tr>
+            </thead>
+            <tbody>
+              <tr class="searchable-item"><td><code>profilingEngine.ts</code></td><td><span class="badge"><span class="dot dot-info"></span>1A</span></td><td><code>SUMMARIZE</code> + métricas exatas, colunas degeneradas (100% nulas, constantes, concentração/sentinelas), cercas Tukey (<code>1.5×IQR</code>), <code>P01/P50/P99</code>, negativos, Top 8 e histogramas.</td></tr>
+              <tr class="searchable-item"><td><code>hygieneEngine.ts</code></td><td><span class="badge"><span class="dot dot-info"></span>1A</span></td><td>Nulos disfarçados, whitespace excessivo, drift de caixa/acentuação (<code>strip_accents</code>) e heurística de risco de perda de zeros à esquerda.</td></tr>
+              <tr class="searchable-item"><td><code>grainDiscoveryEngine.ts</code></td><td><span class="badge"><span class="dot dot-info"></span>1A</span></td><td>Busca combinatória de PKs simples e compostas (2–3 colunas) com garantia de minimalidade, quase-PKs e testador manual retornando linhas conflitantes.</td></tr>
+              <tr class="searchable-item"><td><code>piiScannerEngine.ts</code></td><td><span class="badge"><span class="dot dot-info"></span>1A</span></td><td>Scanner PII/LGPD por nome + regex DuckDB (CPF, CNPJ, e-mail, telefone BR, CEP, cartão, IP, nome, nascimento), gerador de <code>VIEW</code> mascarada e auditor anti-vazamento em runtime.</td></tr>
+              <tr class="searchable-item"><td><code>tableAuditOrchestrator.ts</code></td><td><span class="badge"><span class="dot dot-info"></span>1A</span></td><td>Orquestra os 4 motores do Raio-X, controla amostragem acima de <code>500k</code> linhas e consolida <em>Health Score</em> (0–100).</td></tr>
+              <tr class="searchable-item"><td><code>joinAnalyzerEngine.ts</code></td><td><span class="badge"><span class="dot dot-info"></span>1B</span></td><td>Parser de cadeia de <code>JOIN</code>s (incl. CTEs <code>WITH ...</code>), cascata de linhas por etapa, detecção de Fan-out/Chasm Trap, amostra de chaves duplicadas e fallback <code>EXPLAIN ANALYZE</code>.</td></tr>
+              <tr class="searchable-item"><td><code>sqlLinterEngine.ts</code></td><td><span class="badge"><span class="dot dot-info"></span>1B</span></td><td>6 regras estáticas + verificação runtime no DuckDB para <code>NOT IN (SELECT ...)</code> com valores <code>NULL</code> reais.</td></tr>
+              <tr class="searchable-item"><td><code>dqContractEngine.ts</code></td><td><span class="badge"><span class="dot dot-info"></span>1B</span></td><td>Executor de contratos DQ (7 tipos incl. <code>cross_column</code> em lógica 3-estados <code>ignore_nulls</code> vs. <code>fail_on_null</code>) + <code>suggestDqRulesFromAuditReport</code>.</td></tr>
+              <tr class="searchable-item"><td><code>schemaDriftEngine.ts</code></td><td><span class="badge"><span class="dot dot-violet"></span>2A</span></td><td>Classificador estrutural de mudanças de tipo (<code>added</code>, <code>removed</code>, <code>type_widened</code>, <code>type_narrowed</code>, <code>type_incompatible</code>) e sinalização <em>breaking</em>.</td></tr>
+              <tr class="searchable-item"><td><code>batchDiffEngine.ts</code></td><td><span class="badge"><span class="dot dot-violet"></span>2A</span></td><td><code>EXCEPT ALL</code> bidirecional com coerção segura + diff orientado por chave primária (inseridas, removidas, modificadas <em>Antes→Depois</em> e taxa por coluna).</td></tr>
+              <tr class="searchable-item"><td><code>reconciliationEngine.ts</code></td><td><span class="badge"><span class="dot dot-violet"></span>2A</span></td><td>Cadeia multi-estágio (<em>Bronze → Silver → Gold</em>) validando deltas de volume e agregados (<code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>COUNT DISTINCT</code>) sob tolerâncias.</td></tr>
+              <tr class="searchable-item"><td><code>temporalCompletenessEngine.ts</code></td><td><span class="badge"><span class="dot dot-violet"></span>2B</span></td><td>Gaps consecutivos via <code>generate_series</code> protegido contra sentinelas extremas, anomalias de volume (mediana/IQR), datas futuras/sentinela, freshness lag e cobertura por grupo.</td></tr>
+              <tr class="searchable-item"><td><code>scd2AuditEngine.ts</code></td><td><span class="badge"><span class="dot dot-violet"></span>2B</span></td><td>Auto-inferência de colunas SCD2, 6 validações via <code>LEAD</code>/<code>LAG</code>, mini-timeline de entidades quebradas e gerador de 3 testes singulares dbt.</td></tr>
+              <tr class="searchable-item"><td><code>ddlDbmlParser.ts</code></td><td><span class="badge"><span class="dot dot-ok"></span>2C</span></td><td>Parsers pure-TS de SQL DDL (parênteses balanceados em <code>DECIMAL(12, 2)</code>) e DBML, extrator DuckDB com inferência PK/FK e classificação de papéis + <code>exportModelToDbml</code>.</td></tr>
+              <tr class="searchable-item"><td><code>schemaModelLinterEngine.ts</code></td><td><span class="badge"><span class="dot dot-ok"></span>2C</span></td><td>10 regras determinísticas de modelagem ER/Star (incl. DFS de ciclos) + <code>validateModelFksInDuckdb</code> rodando <code>LEFT ANTI JOIN</code> real no DuckDB.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 05. Referência Técnica de Regras -->
+      <section id="regras">
+        <h2><span class="sec-index">05</span> Referência Técnica das 29 Regras &amp; Checagens</h2>
+
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="tab-er" type="button">Linter ER / Star (10)</button>
+          <button class="tab-btn" data-tab="tab-sql" type="button">Linter SQL (6)</button>
+          <button class="tab-btn" data-tab="tab-scd2" type="button">SCD Tipo 2 (6)</button>
+          <button class="tab-btn" data-tab="tab-dq" type="button">Contratos DQ (7)</button>
+        </div>
+
+        <div id="tab-er" class="tab-panel active">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Rule ID</th><th>Severidade</th><th>Critério Determinístico</th></tr></thead>
+              <tbody>
+                <tr class="searchable-item"><td><code>MISSING_PRIMARY_KEY</code></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL</span></td><td>Nenhuma coluna marcada ou inferida com <code>isPrimaryKey = true</code>.</td></tr>
+                <tr class="searchable-item"><td><code>FACT_TO_FACT_JOIN</code></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL</span></td><td>Aresta FK entre duas tabelas com <code>role === 'fact'</code>.</td></tr>
+                <tr class="searchable-item"><td><code>SNOWFLAKE_DEPTH</code></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>BFS a partir de uma <code>fact</code> atingindo profundidade <code>≥ 3</code> saltos por dimensões.</td></tr>
+                <tr class="searchable-item"><td><code>STRUCTURAL_CHASM_TRAP</code></td><td><span class="badge"><span class="dot dot-info"></span>INFO</span></td><td>Nó hub recebendo <code>≥ 2</code> arestas <code>N:1</code> provenientes de tabelas <code>fact</code> distintas.</td></tr>
+                <tr class="searchable-item"><td><code>ORPHAN_TABLE</code></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>Grau total (<code>in + out</code>) igual a <code>0</code> em grafos com <code>≥ 2</code> tabelas.</td></tr>
+                <tr class="searchable-item"><td><code>FK_TYPE_MISMATCH</code></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL/WARN</span></td><td><code>classifySchemaTypeChange(fromCol.type, toCol.type).kind !== 'unchanged'</code>.</td></tr>
+                <tr class="searchable-item"><td><code>WIDE_FACT_TABLE</code></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>Tabela <code>fact</code> com <code>&gt; 40</code> colunas ou <code>≥ 6</code> colunas textuais não-chave.</td></tr>
+                <tr class="searchable-item"><td><code>PII_IN_FACT_TABLE</code></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL</span></td><td>Qualquer coluna com <code>isPiiSuspect = true</code> dentro de tabela <code>fact</code>.</td></tr>
+                <tr class="searchable-item"><td><code>NAMING_CONVENTION_DRIFT</code></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>Coexistência de tabelas <code>snake_case</code> e <code>camelCase</code>/<code>PascalCase</code> no modelo.</td></tr>
+                <tr class="searchable-item"><td><code>DUPLICATE_OR_CIRCULAR_REF</code></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL/WARN</span></td><td>Assinatura de aresta duplicada ou ciclo dirigido detectado por DFS em 3 cores.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-sql" class="tab-panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Rule ID</th><th>Severidade</th><th>Critério / Verificação</th></tr></thead>
+              <tbody>
+                <tr class="searchable-item"><td><code>LEFT_JOIN_FILTERED_IN_WHERE</code></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL</span></td><td>Predicado sobre alias da direita no <code>WHERE</code> (exceto anti-join <code>IS NULL</code>).</td></tr>
+                <tr class="searchable-item"><td><code>NOT_IN_NULLABLE_SUBQUERY</code></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL/WARN</span></td><td>Executa contagem real de <code>NULL</code>s na subquery no DuckDB; confirma <code>FAIL</code> se <code>&gt; 0</code>.</td></tr>
+                <tr class="searchable-item"><td><code>DIVISION_WITHOUT_NULLIF</code></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>Divisor simbólico sem <code>NULLIF</code> ou guarda <code>CASE</code>.</td></tr>
+                <tr class="searchable-item"><td><code>AVG_OF_AGGREGATE_RISK</code></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td><code>AVG()</code> aplicado sobre razões ou colunas já agregadas.</td></tr>
+                <tr class="searchable-item"><td><code>NONDETERMINISTIC_ORDER_OR_DISTINCT_ON</code></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td><code>DISTINCT ON</code> sem <code>ORDER BY</code> ou <code>LIMIT</code> sem chave de desempate.</td></tr>
+                <tr class="searchable-item"><td><code>SELECT_STAR_IN_MODEL</code></td><td><span class="badge"><span class="dot dot-info"></span>INFO</span></td><td>Projeção <code>SELECT *</code> em modelos (ignora <code>COUNT(*)</code>).</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-scd2" class="tab-panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Check ID</th><th>Severidade</th><th>Lógica SQL (<code>LEAD</code>/<code>LAG</code>)</th></tr></thead>
+              <tbody>
+                <tr class="searchable-item"><td><code>INVERTED_INTERVALS</code></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL</span></td><td><code>valid_to &lt; valid_from</code>.</td></tr>
+                <tr class="searchable-item"><td><code>OVERLAPPING_VERSIONS</code></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL</span></td><td><code>LEAD(valid_from) OVER (PARTITION BY bk ORDER BY valid_from) &lt; valid_to</code>.</td></tr>
+                <tr class="searchable-item"><td><code>HISTORICAL_GAPS</code></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>Lacuna entre <code>valid_to</code> da versão atual e <code>valid_from</code> da próxima versão.</td></tr>
+                <tr class="searchable-item"><td><code>MULTIPLE_ACTIVE_VERSIONS</code></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL</span></td><td><code>COUNT(*) FILTER (WHERE active) &gt; 1</code> por entidade.</td></tr>
+                <tr class="searchable-item"><td><code>NO_ACTIVE_VERSION</code></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td><code>COUNT(*) FILTER (WHERE active) = 0</code> por entidade.</td></tr>
+                <tr class="searchable-item"><td><code>INCONSISTENT_CURRENT_FLAG</code></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL</span></td><td>Divergência entre coluna booleana <code>is_current</code> e estado aberto/fechado de <code>valid_to</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-dq" class="tab-panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Rule Type</th><th>Engine / Semântica</th><th>Saída dbt Core</th></tr></thead>
+              <tbody>
+                <tr class="searchable-item"><td><code>unique</code></td><td><code>GROUP BY col HAVING COUNT(*) &gt; 1</code></td><td><code>data_tests: [unique]</code></td></tr>
+                <tr class="searchable-item"><td><code>not_null</code></td><td><code>WHERE col IS NULL</code></td><td><code>data_tests: [not_null]</code></td></tr>
+                <tr class="searchable-item"><td><code>accepted_values</code></td><td><code>WHERE col NOT IN (...)</code></td><td><code>accepted_values: { values }</code></td></tr>
+                <tr class="searchable-item"><td><code>relationships</code></td><td><code>LEFT ANTI JOIN</code> com tabela pai</td><td><code>relationships: { to, field }</code></td></tr>
+                <tr class="searchable-item"><td><code>range</code></td><td>Limites <code>min</code>/<code>max</code> numéricos ou data</td><td><code>tests/assert_*_range.sql</code></td></tr>
+                <tr class="searchable-item"><td><code>cross_column</code></td><td>Comparação entre colunas com <code>ignore_nulls</code> vs <code>fail_on_null</code></td><td><code>tests/assert_*_cross_column.sql</code></td></tr>
+                <tr class="searchable-item"><td><code>singular_sql</code></td><td>Query SQL arbitrária retornando violações</td><td><code>tests/assert_*.sql</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06. Exportadores & LGPD -->
+      <section id="exportadores">
+        <h2><span class="sec-index">06</span> Exportadores &amp; Garantias de Redação LGPD</h2>
+        <div class="callout ok">
+          <strong>Contrato de Privacidade em <code>auditReportExporter.ts</code>:</strong> quando <code>options.redactRowSamples === true</code> (padrão Metadata-Only), o exportador zera <code>sampleRows</code>, redige <code>minValue</code>/<code>maxValue</code> de colunas PII como <code>[REDACTED_PII]</code>, oculta <code>examples</code> de higiene de strings, redige <code>redactedSample</code> como <code>[REDACTED]</code>, e omite <code>sampleFailingRows</code>, <code>duplicateSamples</code>, <code>modifiedSamples</code> e <code>brokenEntitySamples</code> — validado por testes automatizados em Vitest.
+        </div>
+        <div class="card-grid">
+          <div class="card searchable-item">
+            <div class="card-title"><code>auditReportExporter.ts</code></div>
+            <p class="card-desc">Gera relatórios Markdown (10 seções) e JSON estruturado cobrindo todas as fases (Raio-X, DQ, JOINs, SQL Linter, Schema Drift, Batch Diff, Reconciliação, Temporal, SCD2 e Modelagem ER/Star + FKs runtime).</p>
+          </div>
+          <div class="card searchable-item">
+            <div class="card-title"><code>dbtSchemaYamlExporter.ts</code></div>
+            <p class="card-desc">Serializa YAML válido (<code>js-yaml</code>) no padrão <code>dbt Core v2</code> (<code>data_tests:</code> + <code>meta.pii</code>) e arquivos singulares <code>tests/assert_*.sql</code> com <code>{{ ref('...') }}</code>.</p>
+          </div>
+          <div class="card searchable-item">
+            <div class="card-title"><code>fileExport.ts</code></div>
+            <p class="card-desc">Abstrai salvamento: usa diálogo nativo Electron (<code>window.dataAuditDesktop.saveTextFile</code>) no Desktop e download Blob no Web Fallback.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 07. Estrutura & Stack -->
+      <section id="estrutura-stack">
+        <h2><span class="sec-index">07</span> Estrutura do Repositório &amp; Stack Tecnológica</h2>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title">Árvore de Diretórios</div>
+            <pre><code>DataAudit/
+├── electron/                 # main, preload, duckdbWorker (utilityProcess), NativeDuckDBCore
+│   └── __tests__/            # nativeDuckdbCore.test.ts (7 testes)
+├── src/
+│   ├── app/                  # App.tsx, AppShell, CommandPalette, StatusBar, useAuditStore
+│   ├── core/
+│   │   ├── engine/           # DataEngine, ElectronDataEngine, WasmDataEngine, ExcelJS, serializer
+│   │   ├── audit/            # 15 motores + 5 suites Vitest (Fases 1A, 1B, 2A, 2B, 2C)
+│   │   ├── exporters/        # auditReportExporter, dbtSchemaYamlExporter, fileExport
+│   │   ├── storage/          # Dexie.js (histórico SQL, contratos DQ) &amp; preferences.ts
+│   │   └── types/            # audit, dq, queryAudit, diff, temporal, schemaModel
+│   ├── features/             # 9 workspaces (sources → schema-modeler → settings)
+│   └── shared/ui/            # Badge, Button, Kbd (Precision Studio tokens)
+├── scripts/                  # build-electron, copy-duckdb-assets, generate-icons, fixtures, checksums
+├── docs/                     # index.html (Guia de Uso), architecture.html, PLANNING.md
+└── .github/workflows/        # ci.yml &amp; release.yml (Windows x64)</code></pre>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Dependências &amp; Versões</div>
+            <div class="table-wrap" style="margin-top:4px;">
+              <table>
+                <thead><tr><th>Camada</th><th>Tecnologia</th></tr></thead>
+                <tbody>
+                  <tr class="searchable-item"><td><strong>Desktop</strong></td><td>Electron <code>35.7</code> · <code>electron-builder 26.18.0</code> (pure-JS <code>resedit</code>)</td></tr>
+                  <tr class="searchable-item"><td><strong>Engine</strong></td><td><code>@duckdb/node-api 1.4.5</code> · <code>@duckdb/duckdb-wasm 1.29</code> (<code>v1.4.3</code>)</td></tr>
+                  <tr class="searchable-item"><td><strong>Frontend</strong></td><td>React <code>19</code> · TypeScript <code>5.7</code> · Vite <code>6</code> · Tailwind <code>v4</code> · Zustand <code>5</code></td></tr>
+                  <tr class="searchable-item"><td><strong>Editors/Graphs</strong></td><td>Monaco <code>0.52</code> · <code>@tanstack/react-virtual 3</code> · <code>@xyflow/react 13</code> · <code>@dagrejs/dagre 3</code></td></tr>
+                  <tr class="searchable-item"><td><strong>Data/Storage</strong></td><td>ExcelJS <code>4.4</code> · Dexie.js <code>4</code> · <code>js-yaml 4</code> · Zod <code>3</code></td></tr>
+                  <tr class="searchable-item"><td><strong>Tests</strong></td><td>Vitest <code>3</code> · Testing Library · <code>fake-indexeddb</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 08. Dev, Vitest & CI/CD -->
+      <section id="desenvolvimento">
+        <h2><span class="sec-index">08</span> Desenvolvimento, Suíte Vitest &amp; Empacotamento CI/CD</h2>
+
+        <div class="code-block">
+          <button class="copy-btn" type="button">Copiar</button>
+          <pre><code># Instalação (sincroniza public/duckdb/ via postinstall)
+npm install --legacy-peer-deps
+
+# Execução em desenvolvimento (Desktop ou Web :5185)
+npm run dev:desktop
+npm run dev:web
+
+# Fixtures multi-formato, typecheck (app + electron) e Vitest (10 arquivos · 43 testes)
+npm run generate:fixtures
+npm run typecheck
+npm test
+
+# Builds de produção e empacotamento Windows (NSIS + Portable + SHA256SUMS)
+npm run build:web
+npm run build:electron
+npm run dist:win:dir        # Unpacked smoke build em release/win-unpacked/
+npm run dist:win            # Instalador NSIS + Portable .exe em release/
+npm run checksums:release</code></pre>
+        </div>
+
+        <h3>Mapa da Suíte Vitest (<code>10/10</code> arquivos · <code>43/43</code> testes)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Suite</th><th>Testes</th><th>Escopo Validado</th></tr></thead>
+            <tbody>
+              <tr class="searchable-item"><td><code>electron/__tests__/nativeDuckdbCore.test.ts</code></td><td>7</td><td>Parquet/CSV/JSON/XLSX/DuckDB nativos, globs, <code>all_varchar</code>, cancelamento e limits.</td></tr>
+              <tr class="searchable-item"><td><code>src/core/audit/__tests__/phase1aAuditEngines.test.ts</code></td><td>5</td><td>Raio-X em <code>dirty_orders.parquet</code>, 0 falsos positivos em <code>clean_orders</code>, VIEW mascarada PII.</td></tr>
+              <tr class="searchable-item"><td><code>src/core/audit/__tests__/phase1bQueryAndDqEngines.test.ts</code></td><td>4</td><td>Fan-out/Chasm Trap, 6 regras SQL + <code>NOT IN</code> runtime, <code>cross_column</code>, <code>dbt schema.yml</code> e LGPD.</td></tr>
+              <tr class="searchable-item"><td><code>src/core/audit/__tests__/phase2aDiffAndReconciliation.test.ts</code></td><td>5</td><td>Schema Drift, <code>EXCEPT ALL</code>, diff por chave <em>Antes→Depois</em> e reconciliação Bronze→Silver→Gold.</td></tr>
+              <tr class="searchable-item"><td><code>src/core/audit/__tests__/phase2bTemporalAndScd2.test.ts</code></td><td>4</td><td>Gaps/volume/sentinelas temporais, 6 violações SCD2 + baseline limpo + 3 testes dbt.</td></tr>
+              <tr class="searchable-item"><td><code>src/core/audit/__tests__/phase2cSchemaModeler.test.ts</code></td><td>4</td><td>Parsers DDL/DBML + roundtrip, 10 regras ER/Star, baseline score 100 e <code>LEFT ANTI JOIN</code> FK.</td></tr>
+              <tr class="searchable-item"><td><code>src/app/layout/__tests__/commandPaletteSearch.test.ts</code></td><td>4</td><td>Busca fuzzy e ranqueamento da Command Palette (<code>Ctrl+K</code>).</td></tr>
+              <tr class="searchable-item"><td><code>src/core/engine/__tests__/valueSerializer.test.ts</code></td><td>4</td><td>BigInt, datas, Buffers e Apache Arrow 128-bit <code>Decimal[Pe+S]</code>.</td></tr>
+              <tr class="searchable-item"><td><code>src/core/engine/__tests__/xlsxRowsToSql.test.ts</code></td><td>3</td><td>Conversão segura de planilhas ExcelJS para SQL DuckDB.</td></tr>
+              <tr class="searchable-item"><td><code>src/core/storage/__tests__/preferencesAndHistory.test.ts</code></td><td>3</td><td>Preferências persistidas e histórico Dexie.js.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warn">
+          <strong>Otimização <code>electron-builder.yml</code> &amp; Smoke Test em CI:</strong> pacotes exclusivos do frontend já embutidos pelo Vite em <code>dist-renderer/</code> (<code>monaco-editor</code>, <code>lucide-react</code>, <code>@xyflow</code>, <code>@dagrejs</code>, <code>apache-arrow</code>, <code>react-dom</code>, etc.) são excluídos do <code>app.asar</code>, reduzindo-o de ~175 MB para <strong>38,97 MB</strong> (com <code>asarUnpack</code> restrito a <code>node_modules/@duckdb/**</code>). O workflow <code>.github/workflows/release.yml</code> dispara em tags <code>v*</code>, executa <code>DataAudit.exe --smoke-test</code> no binário real empacotado, gera <code>SHA256SUMS.txt</code> e publica no GitHub Releases.
+        </div>
+      </section>
+
+      <!-- 09. Roadmap Técnico -->
+      <section id="roadmap">
+        <h2><span class="sec-index">09</span> Roadmap Técnico</h2>
+        <div class="timeline">
+          <div class="milestone">
+            <div class="milestone-top">
+              <span class="milestone-ver">v0.1.0 — MVP Core</span>
+              <span class="badge"><span class="dot dot-ok"></span>Entregue</span>
+            </div>
+            <ul class="card-list">
+              <li>Fundação híbrida Desktop + Web Fallback (<code>DataEngine</code>).</li>
+              <li>Ingestão multi-formato, SQL Workbench, Raio-X, JOINs/Linter, Contratos DQ + dbt.</li>
+              <li>Precision Studio Dark/Light + empacotamento Windows + CI/Release.</li>
+            </ul>
+          </div>
+
+          <div class="milestone">
+            <div class="milestone-top">
+              <span class="milestone-ver">v0.2.0 — Fase 2</span>
+              <span class="badge"><span class="dot dot-ok"></span>Entregue</span>
+            </div>
+            <ul class="card-list">
+              <li><strong>2A:</strong> Schema Drift, Batch Diff (<code>EXCEPT ALL</code>/Chave), Reconciliação Bronze→Silver→Gold.</li>
+              <li><strong>2B:</strong> Completude Temporal e Integridade SCD Tipo 2 (6 checks + 3 testes dbt).</li>
+              <li><strong>2C:</strong> Modelagem ER/Star (<code>@xyflow/react</code> + <code>@dagrejs/dagre</code>, 10 regras, FK Runtime, DBML).</li>
+            </ul>
+          </div>
+
+          <div class="milestone">
+            <div class="milestone-top">
+              <span class="milestone-ver">v0.3.0 — Fase 3</span>
+              <span class="badge"><span class="dot dot-info"></span>Próxima</span>
+            </div>
+            <ul class="card-list">
+              <li>Assistente IA <em>Strict Privacy</em> (<strong>Ollama local</strong> + BYOK estritamente <code>Metadata-Only</code>).</li>
+              <li>Leitor de projetos <code>dbt</code> locais no disco (DAG, lineage e auditoria de modelos).</li>
+              <li>Conectores externos (PostgreSQL, MySQL, SQLite, S3/GCS, SQL Server, BigQuery, Snowflake).</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <span>DataAudit <strong>v0.2.0</strong> · Documentação Técnica &amp; Arquitetura Offline</span>
+        <span>
+          <a href="index.html">← Voltar para o Guia de Uso</a>
+          ·
+          <a href="https://github.com/isaiassousa032/DataAudit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('themeToggle');
+      const themeLabel = document.getElementById('themeLabel');
+
+      function applyTheme(theme) {
+        const resolved = theme === 'light' ? 'light' : 'dark';
+        root.setAttribute('data-theme', resolved);
+        themeLabel.textContent = resolved === 'dark' ? 'Modo Claro' : 'Modo Escuro';
+        try { localStorage.setItem('dataaudit-docs-theme', resolved); } catch (_) {}
+      }
+
+      try {
+        const saved = localStorage.getItem('dataaudit-docs-theme');
+        if (saved === 'light' || saved === 'dark') applyTheme(saved);
+      } catch (_) {}
+
+      themeBtn.addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+      });
+
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          tabButtons.forEach((b) => b.classList.toggle('active', b === btn));
+          tabPanels.forEach((p) => p.classList.toggle('active', p.id === target));
+        });
+      });
+
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const pre = btn.parentElement.querySelector('pre');
+          if (!pre) return;
+          try {
+            await navigator.clipboard.writeText(pre.innerText);
+            const prev = btn.textContent;
+            btn.textContent = 'Copiado!';
+            setTimeout(() => { btn.textContent = prev; }, 1600);
+          } catch (_) { btn.textContent = 'Erro'; }
+        });
+      });
+
+      const searchInput = document.getElementById('docSearch');
+      const searchStatus = document.getElementById('searchStatus');
+      const searchStatusText = document.getElementById('searchStatusText');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const searchableItems = Array.from(document.querySelectorAll('.searchable-item'));
+
+      function applySearch(rawQuery) {
+        const q = rawQuery.trim().toLowerCase();
+        if (!q) {
+          searchableItems.forEach((el) => el.classList.remove('hidden-by-search'));
+          searchStatus.classList.remove('visible');
+          const activeBtn = document.querySelector('.tab-btn.active');
+          const activeTarget = activeBtn ? activeBtn.getAttribute('data-tab') : 'tab-er';
+          tabPanels.forEach((p) => p.classList.toggle('active', p.id === activeTarget));
+          return;
+        }
+        tabPanels.forEach((p) => p.classList.add('active'));
+        let matches = 0;
+        searchableItems.forEach((el) => {
+          const hit = el.textContent.toLowerCase().includes(q);
+          el.classList.toggle('hidden-by-search', !hit);
+          if (hit) matches += 1;
+        });
+        searchStatusText.textContent =
+          matches === 0
+            ? `Nenhum item técnico encontrado para "${rawQuery.trim()}".`
+            : `${matches} item(ns) técnico(s) encontrado(s) para "${rawQuery.trim()}".`;
+        searchStatus.classList.add('visible');
+      }
+
+      searchInput.addEventListener('input', (e) => applySearch(e.target.value));
+      clearSearchBtn.addEventListener('click', () => { searchInput.value = ''; applySearch(''); });
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        } else if (e.key === 'Escape' && document.activeElement === searchInput) {
+          searchInput.value = '';
+          applySearch('');
+          searchInput.blur();
+        }
+      });
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+      const sections = tocLinks.map((link) => document.querySelector(link.getAttribute('href'))).filter(Boolean);
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const id = '#' + entry.target.id;
+              tocLinks.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === id));
+            }
+          });
+        },
+        { rootMargin: '-15% 0px -70% 0px', threshold: 0.05 }
+      );
+      sections.forEach((sec) => observer.observe(sec));
+    })();
+  </script>
+</body>
+</html>

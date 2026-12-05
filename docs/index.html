@@ -1,0 +1,1518 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataAudit v0.2.0 — Guia de Uso</title>
+  <style>
+    :root,
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #0A0C10;
+      --surface: #111319;
+      --elevated: #1A1E27;
+      --inset: #08090D;
+      --border-subtle: #232733;
+      --border-strong: #313747;
+      --btn-primary: #F1F5F9;
+      --btn-primary-hover: #FFFFFF;
+      --btn-primary-ink: #090B10;
+      --ok: #34D399;
+      --info: #38BDF8;
+      --warn: #FBBF24;
+      --danger: #F87171;
+      --violet: #A78BFA;
+      --ink-primary: #F1F4F9;
+      --ink-secondary: #98A2B8;
+      --ink-muted: #667085;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, ui-monospace, monospace;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --canvas: #F5F7FA;
+      --surface: #FFFFFF;
+      --elevated: #ECEFF4;
+      --inset: #F8FAFC;
+      --border-subtle: #E2E7EF;
+      --border-strong: #CBD4E1;
+      --btn-primary: #0F172A;
+      --btn-primary-hover: #1E293B;
+      --btn-primary-ink: #FFFFFF;
+      --ok: #059669;
+      --info: #0284C7;
+      --warn: #B45309;
+      --danger: #DC2626;
+      --violet: #7C3AED;
+      --ink-primary: #0F172A;
+      --ink-secondary: #475569;
+      --ink-muted: #64748B;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--ink-primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      padding: 0.12rem 0.36rem;
+      border-radius: 5px;
+      background: var(--elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-primary);
+    }
+
+    pre {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      background: var(--inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      color: var(--ink-primary);
+    }
+
+    pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 52px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 16px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+
+    .doc-switcher {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--inset);
+      border: 1px solid var(--border-subtle);
+      gap: 2px;
+    }
+
+    .doc-switch-link {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      transition: all 120ms ease;
+    }
+    .doc-switch-link:hover { color: var(--ink-primary); text-decoration: none; }
+    .doc-switch-link.active {
+      background: var(--elevated);
+      color: var(--ink-primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-card);
+    }
+
+    .search-wrap {
+      flex: 1;
+      max-width: 420px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 64px 0 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--inset);
+      color: var(--ink-primary);
+      font-size: 12.5px;
+      font-family: var(--font-sans);
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+    .search-input:focus { border-color: var(--border-strong); }
+    .search-input::placeholder { color: var(--ink-muted); }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+      font-size: 13px;
+    }
+
+    .search-kbd {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      gap: 3px;
+      pointer-events: none;
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--elevated);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: var(--elevated);
+      color: var(--ink-primary);
+      transition: background 140ms ease, border-color 140ms ease;
+      white-space: nowrap;
+      font-family: var(--font-sans);
+    }
+    .btn:hover { background: var(--border-subtle); border-color: var(--border-strong); text-decoration: none; }
+    .btn:focus:not(:focus-visible), .tab-btn:focus:not(:focus-visible) { outline: none; }
+
+    .btn-primary {
+      background: var(--btn-primary);
+      color: var(--btn-primary-ink);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--btn-primary-hover); border-color: transparent; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--elevated);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      line-height: 1.4;
+    }
+    .badge-muted { color: var(--ink-secondary); }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-ok { background: var(--ok); }
+    .dot-info { background: var(--info); }
+    .dot-warn { background: var(--warn); }
+    .dot-danger { background: var(--danger); }
+    .dot-violet { background: var(--violet); }
+
+    /* Shell Layout */
+    .shell {
+      display: grid;
+      grid-template-columns: 268px minmax(0, 1fr);
+      min-height: calc(100vh - 52px);
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static !important;
+        height: auto !important;
+        border-right: none !important;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 52px;
+      height: calc(100vh - 52px);
+      overflow-y: auto;
+      padding: 18px 14px;
+      border-right: 1px solid var(--border-subtle);
+      background: var(--surface);
+    }
+
+    .toc-group { margin-bottom: 16px; }
+
+    .toc-heading {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      padding: 0 10px 6px;
+    }
+
+    .toc-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      border: 1px solid transparent;
+      margin-bottom: 2px;
+      transition: all 120ms ease;
+    }
+    .toc-link:hover { background: var(--elevated); color: var(--ink-primary); text-decoration: none; }
+    .toc-link.active {
+      background: var(--elevated);
+      color: var(--ink-primary);
+      font-weight: 600;
+      border-color: var(--border-subtle);
+      box-shadow: var(--shadow-card);
+    }
+
+    .toc-shortcut {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    /* Main Content */
+    .content {
+      padding: 30px 40px 72px;
+      max-width: 1040px;
+      width: 100%;
+    }
+
+    @media (max-width: 720px) {
+      .content { padding: 20px 16px 48px; }
+    }
+
+    section {
+      scroll-margin-top: 72px;
+      margin-bottom: 50px;
+    }
+
+    .hero {
+      padding: 28px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 36px;
+    }
+
+    .hero-eyebrow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 27px;
+      line-height: 1.22;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+    }
+
+    .lead {
+      margin: 0 0 18px;
+      font-size: 14.5px;
+      color: var(--ink-secondary);
+      max-width: 780px;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .h2-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sec-index {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    h3 {
+      margin: 22px 0 8px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    p { margin: 8px 0 12px; color: var(--ink-secondary); }
+    strong { color: var(--ink-primary); }
+
+    /* Step-by-Step Lists */
+    .steps {
+      list-style: none;
+      padding: 0;
+      margin: 14px 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .step {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 15px;
+      border-radius: 11px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .step-body { flex: 1; min-width: 0; }
+    .step-title { font-size: 13.5px; font-weight: 600; color: var(--ink-primary); margin-bottom: 3px; }
+    .step-desc { font-size: 12.5px; color: var(--ink-secondary); margin: 0; }
+
+    /* Cards & Grids */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .card {
+      padding: 15px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title { font-size: 13.5px; font-weight: 600; color: var(--ink-primary); }
+    .card-desc { margin: 0; font-size: 12.5px; color: var(--ink-secondary); line-height: 1.55; }
+
+    .card-list {
+      margin: 4px 0 0;
+      padding-left: 16px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+    .card-list li { margin-bottom: 4px; }
+
+    /* Callouts */
+    .callout {
+      padding: 13px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--info);
+      background: var(--surface);
+      margin: 14px 0;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+    .callout.tip { border-left-color: var(--ok); }
+    .callout.warn { border-left-color: var(--warn); }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      background: var(--surface);
+      margin-top: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      background: var(--elevated);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--ink-secondary);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: color-mix(in oklab, var(--elevated) 45%, transparent); }
+
+    /* Interactive Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 14px 0 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: all 120ms ease;
+    }
+    .tab-btn:hover { color: var(--ink-primary); background: var(--elevated); }
+    .tab-btn.active {
+      background: var(--btn-primary);
+      color: var(--btn-primary-ink);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Code blocks with Copy */
+    .code-block { position: relative; margin-top: 10px; }
+
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: var(--elevated); color: var(--ink-primary); border-color: var(--border-strong); }
+
+    /* FAQ Accordion */
+    details {
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      background: var(--surface);
+      margin-bottom: 8px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    summary {
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+    details[open] summary::after { content: "−"; }
+    details[open] summary { border-bottom: 1px solid var(--border-subtle); }
+
+    .faq-body {
+      padding: 12px 16px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    /* Quick-action pills in Hero */
+    .quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    /* Search feedback */
+    .search-status {
+      display: none;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      align-items: center;
+      justify-content: space-between;
+    }
+    .search-status.visible { display: flex; }
+    .hidden-by-search { display: none !important; }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    @media print {
+      .topbar, .sidebar, .copy-btn, .search-status { display: none !important; }
+      .shell { display: block; }
+      .content { max-width: 100%; padding: 0; }
+      .tab-panel { display: block !important; margin-bottom: 16px; }
+      body { background: #fff; color: #0F172A; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-title">DataAudit</span>
+        <span class="badge"><span class="dot dot-ok"></span>v0.2.0</span>
+      </div>
+
+      <nav class="doc-switcher" aria-label="Alternar documentação">
+        <a class="doc-switch-link active" href="index.html">Guia de Uso</a>
+        <a class="doc-switch-link" href="architecture.html">Arquitetura</a>
+      </nav>
+    </div>
+
+    <div class="search-wrap">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input
+        id="docSearch"
+        class="search-input"
+        type="search"
+        placeholder="Buscar: parquet, PII, fan-out, SCD2, DBML..."
+        autocomplete="off"
+      />
+      <span class="search-kbd" aria-hidden="true">
+        <span class="kbd">Ctrl</span>
+        <span class="kbd">K</span>
+      </span>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="themeToggle" class="btn" type="button" title="Alternar tema Claro / Escuro">
+        <span id="themeLabel">Modo Claro</span>
+      </button>
+      <a
+        class="btn btn-primary"
+        href="https://github.com/isaiassousa032/DataAudit/releases"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Baixar v0.2.0
+      </a>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- Sidebar TOC -->
+    <aside class="sidebar" aria-label="Índice do Guia de Uso">
+      <div class="toc-group">
+        <div class="toc-heading">Primeiros Passos</div>
+        <a class="toc-link active" href="#inicio-rapido"><span>Instalação &amp; Início Rápido</span><span class="toc-shortcut">Start</span></a>
+        <a class="toc-link" href="#interface"><span>Conhecendo a Interface</span><span class="toc-shortcut">UI</span></a>
+      </div>
+
+      <div class="toc-group">
+        <div class="toc-heading">Guias por Tela</div>
+        <a class="toc-link" href="#fontes"><span>1. Fontes &amp; Ingestão</span><span class="toc-shortcut">Alt+1</span></a>
+        <a class="toc-link" href="#raio-x"><span>2. Raio-X da Tabela</span><span class="toc-shortcut">Alt+2</span></a>
+        <a class="toc-link" href="#workbench"><span>3. SQL Workbench</span><span class="toc-shortcut">Alt+3</span></a>
+        <a class="toc-link" href="#joins"><span>4. JOINs &amp; SQL Linter</span><span class="toc-shortcut">Alt+4</span></a>
+        <a class="toc-link" href="#contratos-dq"><span>5. Contratos DQ &amp; dbt</span><span class="toc-shortcut">Alt+5</span></a>
+        <a class="toc-link" href="#diff-recon"><span>6. Diff &amp; Reconciliação</span><span class="toc-shortcut">Alt+6</span></a>
+        <a class="toc-link" href="#temporal-scd2"><span>7. Temporal &amp; SCD2</span><span class="toc-shortcut">Alt+7</span></a>
+        <a class="toc-link" href="#modelagem-er"><span>8. Modelagem ER / Star</span><span class="toc-shortcut">Alt+8</span></a>
+        <a class="toc-link" href="#configuracoes"><span>9. Motor &amp; Privacidade</span><span class="toc-shortcut">Alt+9</span></a>
+      </div>
+
+      <div class="toc-group">
+        <div class="toc-heading">Referência Rápida</div>
+        <a class="toc-link" href="#atalhos"><span>Atalhos de Teclado</span><span class="toc-shortcut">Keys</span></a>
+        <a class="toc-link" href="#faq"><span>Solução de Problemas</span><span class="toc-shortcut">FAQ</span></a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="content">
+      <div id="searchStatus" class="search-status">
+        <span id="searchStatusText"></span>
+        <button id="clearSearchBtn" class="btn" type="button" style="height:26px;font-size:11px;">Limpar busca</button>
+      </div>
+
+      <!-- Hero -->
+      <div class="hero" id="inicio-rapido">
+        <div class="hero-eyebrow">
+          <span class="badge"><span class="dot dot-ok"></span>100% Offline · Seus dados não saem da máquina</span>
+          <span class="badge"><span class="dot dot-info"></span>Windows Desktop &amp; Web Fallback</span>
+          <span class="badge badge-muted">Versão v0.2.0</span>
+        </div>
+        <h1>Guia de Uso do DataAudit</h1>
+        <p class="lead">
+          Aprenda passo a passo como carregar arquivos reais (<code>.parquet</code>, <code>.csv</code>, <code>.json</code>, <code>.xlsx</code> e <code>.duckdb</code>), detectar problemas silenciosos de qualidade, evitar explosões de <code>JOIN</code>, validar contratos <code>dbt</code>, reconciliar camadas <em>Bronze → Silver → Gold</em>, auditar históricos <em>SCD Tipo 2</em> e revisar modelos <em>ER / Star Schema</em>.
+        </p>
+        <div class="quick-links">
+          <a class="btn btn-primary" href="#instalacao">Como Instalar</a>
+          <a class="btn" href="#fontes">Importar Primeiro Arquivo</a>
+          <a class="btn" href="#raio-x">Fazer Raio-X em 1 Clique</a>
+          <a class="btn" href="#faq">Solução de Problemas</a>
+        </div>
+      </div>
+
+      <!-- Instalação -->
+      <section id="instalacao">
+        <h2>
+          <span class="h2-left"><span class="sec-index">START</span> Instalação &amp; Primeiro Uso</span>
+        </h2>
+        <p>Escolha a opção mais adequada ao seu ambiente de trabalho na página de <a href="https://github.com/isaiassousa032/DataAudit/releases" target="_blank" rel="noopener noreferrer"><strong>Releases do GitHub</strong></a>:</p>
+
+        <div class="card-grid">
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">Instalador Windows</span>
+              <span class="badge"><span class="dot dot-ok"></span>Setup .exe</span>
+            </div>
+            <p class="card-desc"><strong>Recomendado:</strong> baixe <code>DataAudit-Setup-0.2.0-x64.exe</code>. Cria atalho na Área de Trabalho e no Menu Iniciar, lê arquivos multi-GB direto do SSD sem copiar para a RAM e suporta bancos <code>.duckdb</code>.</p>
+          </div>
+
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">Versão Portátil</span>
+              <span class="badge"><span class="dot dot-info"></span>Portable .exe</span>
+            </div>
+            <p class="card-desc">Baixe <code>DataAudit-Portable-0.2.0-x64.exe</code>. Executável único que abre direto sem precisar instalar nada — ideal para testar rápido ou levar em pasta corporativa.</p>
+          </div>
+
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">Web Fallback (Sem .exe)</span>
+              <span class="badge"><span class="dot dot-violet"></span>Web .zip</span>
+            </div>
+            <p class="card-desc">Baixe <code>DataAudit-WebFallback-0.2.0.zip</code>. Roda 100% local no navegador via DuckDB-Wasm (ideal para notebooks bloqueados por TI, recomendado para arquivos até ~300 MB).</p>
+          </div>
+        </div>
+
+        <div class="callout warn">
+          <strong>Aviso do Windows SmartScreen na primeira abertura:</strong> como o DataAudit é um projeto open-source sem certificado comercial pago, o Windows pode exibir <em>"O Windows protegeu o computador"</em>. Clique em <strong>Mais informações → Executar assim mesmo</strong>. Se desejar conferir a integridade do arquivo antes de abrir, compare o hash com o <code>SHA256SUMS.txt</code> da release:
+          <div class="code-block">
+            <button class="copy-btn" type="button">Copiar</button>
+            <pre><code>Get-FileHash .\DataAudit-Portable-0.2.0-x64.exe -Algorithm SHA256</code></pre>
+          </div>
+        </div>
+
+        <div class="callout tip">
+          <strong>Quer testar agora sem preparar nenhum arquivo?</strong> Quase todas as telas possuem um botão <strong>Demo</strong> / <strong>Cenário Demo</strong> no topo (ex.: <em>Demo</em> na barra lateral vazia, <em>Cenário Demo</em> em JOINs, Diff, Temporal/SCD2 e Modelagem ER). Em 1 clique, o DataAudit gera dados realistas com erros clássicos de produção para você explorar.
+        </div>
+      </section>
+
+      <!-- Interface -->
+      <section id="interface">
+        <h2>
+          <span class="h2-left"><span class="sec-index">UI</span> Conhecendo a Interface</span>
+        </h2>
+        <div class="card-grid">
+          <div class="card searchable-item">
+            <div class="card-title">Barra Superior (Topbar)</div>
+            <p class="card-desc">Traz o botão de recolher a barra lateral (<code>Ctrl+B</code>), o caminho atual (ex.: <code>Raio-X › vendas</code>), a busca global <strong>Command Palette</strong> (<code>Ctrl+K</code>), o botão de alternar entre <strong>Modo Escuro</strong> e <strong>Modo Claro</strong> (<code>Ctrl+Shift+L</code>) e o botão de reiniciar a sessão DuckDB.</p>
+          </div>
+          <div class="card searchable-item">
+            <div class="card-title">Barra Lateral &amp; Tabelas na Sessão</div>
+            <p class="card-desc">Na parte superior ficam os 9 workspaces (<code>Alt+1..9</code>). Na parte inferior ficam listadas todas as tabelas carregadas com contagem de linhas e uma bolinha de saúde (<span class="dot dot-ok"></span> saudável, <span class="dot dot-warn"></span> alertas, <span class="dot dot-danger"></span> críticos). Clique em uma tabela para abrir o Raio-X ou passe o mouse para abrir no SQL Workbench / Contratos DQ.</p>
+          </div>
+          <div class="card searchable-item">
+            <div class="card-title">Barra de Status Inferior</div>
+            <p class="card-desc">Indica qual motor está ativo (Desktop Nativo ou Web Fallback), quantidade de tabelas carregadas, tabela selecionada, selo <strong>Offline Only</strong> e atalho rápido de tema.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. Fontes & Ingestão -->
+      <section id="fontes">
+        <h2>
+          <span class="h2-left"><span class="sec-index">01</span> Fontes &amp; Ingestão de Dados</span>
+          <span class="kbd">Alt+1</span>
+        </h2>
+        <p>Ponto de entrada do DataAudit. Carregue seus arquivos locais sem upload — no Desktop, arquivos colunares e CSVs são lidos direto do SSD como <code>VIEW</code> (Zero-Copy).</p>
+
+        <ol class="steps">
+          <li class="step searchable-item">
+            <span class="step-num">1</span>
+            <div class="step-body">
+              <div class="step-title">Arraste arquivos ou clique para selecionar</div>
+              <p class="step-desc">Solte um ou mais arquivos na área central ou use o botão <strong>Selecionar Arquivos</strong>. Formatos aceitos: <code>.parquet</code>, <code>.csv</code>, <code>.tsv</code>, <code>.json</code>, <code>.jsonl</code>, <code>.xlsx</code> e <code>.duckdb</code>.</p>
+            </div>
+          </li>
+          <li class="step searchable-item">
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <div class="step-title">Ajuste as opções específicas do formato (quando necessário)</div>
+              <p class="step-desc">
+                • <strong>CSV / TSV:</strong> escolha delimitador (automático, <code>,</code>, <code>;</code>, <code>|</code>, Tab) e marque <strong><code>all_varchar</code></strong> sempre que o arquivo tiver CPF, CNPJ, CEP ou códigos com <strong>zeros à esquerda</strong>.<br/>
+                • <strong>Excel (<code>.xlsx</code>):</strong> escolha qual aba da planilha deseja importar (leitura 100% offline).<br/>
+                • <strong>Parquet (Desktop):</strong> você pode importar vários arquivos juntos ou usar padrão glob como <code>C:\dados\vendas_2026\*.parquet</code> em uma única tabela.<br/>
+                • <strong>Banco <code>.duckdb</code> (Desktop):</strong> anexado em modo <code>READ_ONLY</code> instantâneo — o DataAudit nunca altera seu arquivo <code>.duckdb</code> original.
+              </p>
+            </div>
+          </li>
+          <li class="step searchable-item">
+            <span class="step-num">3</span>
+            <div class="step-body">
+              <div class="step-title">Defina o alias e comece a auditar</div>
+              <p class="step-desc">Após importar, a fonte aparece na lista com ações rápidas: <strong>Raio-X</strong> (auditoria automática), <strong>SQL</strong> (<code>SELECT * LIMIT 100</code>), <strong>DQ</strong> (contratos) ou <strong>Remover</strong>.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 2. Raio-X -->
+      <section id="raio-x">
+        <h2>
+          <span class="h2-left"><span class="sec-index">02</span> Raio-X da Tabela (Auditoria em 1 Clique)</span>
+          <span class="kbd">Alt+2</span>
+        </h2>
+        <p>O Raio-X examina automaticamente todas as colunas da tabela selecionada e calcula um <strong>Score de Saúde (0 a 100)</strong> acompanhado de diagnóstico dividido em 4 abas.</p>
+
+        <div class="card-grid">
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">Aba 1: Profiling, Degeneradas &amp; Outliers</span>
+              <span class="badge"><span class="dot dot-info"></span>Estatística</span>
+            </div>
+            <ul class="card-list">
+              <li>Sinaliza colunas <strong>100% nulas</strong>, <strong>constantes</strong> (1 único valor) e com concentração anômala/sentinelas.</li>
+              <li>Detecta <strong>Outliers Numéricos</strong> via cercas de Tukey (<code>1.5×IQR</code>), exibindo <code>P01</code>, <code>Q25</code>, mediana, <code>Q75</code>, <code>P99</code> e contagem de valores negativos.</li>
+              <li>Mostra Top 8 valores frequentes e histograma ao expandir cada coluna.</li>
+            </ul>
+          </div>
+
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">Aba 2: Higiene de Strings &amp; Zeros à Esquerda</span>
+              <span class="badge"><span class="dot dot-warn"></span>Texto</span>
+            </div>
+            <ul class="card-list">
+              <li>Identifica <strong>nulos disfarçados</strong> (<code>""</code>, <code>"N/A"</code>, <code>"null"</code>, <code>"-"</code>, <code>"None"</code>).</li>
+              <li>Aponta espaços sobrando nas pontas ou duplos no meio do texto.</li>
+              <li>Detecta <strong>drift de caixa e acentuação</strong> (ex.: <code>São Paulo</code> vs <code>SAO PAULO</code> vs <code>Sao Paulo</code>) e risco de perda de zeros à esquerda em chaves/documentos.</li>
+            </ul>
+          </div>
+
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">Aba 3: Grão &amp; Unicidade</span>
+              <span class="badge"><span class="dot dot-violet"></span>PK</span>
+            </div>
+            <ul class="card-list">
+              <li>Descobre automaticamente <strong>Primary Keys simples e compostas (2–3 colunas)</strong> com unicidade 100%.</li>
+              <li>Sinaliza <strong>quase-PKs</strong> (ex.: 99,8% únicas) que indicam duplicidade escondida.</li>
+              <li>Use o <strong>Validador Manual de Grão</strong> para testar qualquer combinação de colunas e inspecionar exatamente quais linhas estão duplicadas.</li>
+            </ul>
+          </div>
+
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">Aba 4: Scanner PII / LGPD</span>
+              <span class="badge"><span class="dot dot-danger"></span>LGPD</span>
+            </div>
+            <ul class="card-list">
+              <li>Detecta automaticamente CPF, CNPJ, e-mail, telefone BR, CEP, cartão, IP, nome e data de nascimento por heurística + regex real nos valores.</li>
+              <li>Clique em <strong>Gerar VIEW Mascarada</strong> para obter o SQL pronto (com <code>sha256</code>, regex ou generalização).</li>
+              <li>Clique em <strong>Auditar VIEW</strong> para provar em runtime que <strong>0 dados sensíveis</strong> vazaram após o mascaramento.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout tip">
+          <strong>Tabelas gigantes (&gt; 500.000 linhas) e atalhos rápidos:</strong> acima de 500 mil linhas, o Raio-X usa amostragem controlada para responder em segundos — você pode clicar em <strong>Scan Completo</strong> no cabeçalho caso queira varrer 100% da tabela. Se a tabela tiver colunas de data, aparecerá também o atalho direto <strong>Auditar Temporal / SCD2</strong> no topo do Raio-X.
+        </div>
+      </section>
+
+      <!-- 3. SQL Workbench -->
+      <section id="workbench">
+        <h2>
+          <span class="h2-left"><span class="sec-index">03</span> SQL Workbench</span>
+          <span class="kbd">Alt+3</span>
+        </h2>
+        <p>Editor SQL completo (Monaco Editor local) conectado diretamente ao catálogo de tabelas da sessão DuckDB.</p>
+
+        <ol class="steps">
+          <li class="step searchable-item">
+            <span class="step-num">1</span>
+            <div class="step-body">
+              <div class="step-title">Escreva com autocomplete do schema ativo</div>
+              <p class="step-desc">Ao digitar nomes de tabelas ou colunas carregadas, o editor sugere automaticamente os identificadores válidos do seu catálogo atual.</p>
+            </div>
+          </li>
+          <li class="step searchable-item">
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <div class="step-title">Execute com <code>Ctrl+Enter</code> ou cancele queries pesadas</div>
+              <p class="step-desc">Clique em <strong>Executar</strong> (ou pressione <code>Ctrl+Enter</code>). Se uma consulta demorar mais do que o esperado, clique em <strong>Cancelar</strong> — o DuckDB interrompe a operação sem congelar o aplicativo.</p>
+            </div>
+          </li>
+          <li class="step searchable-item">
+            <span class="step-num">3</span>
+            <div class="step-body">
+              <div class="step-title">Navegue na grade virtual e use o Histórico</div>
+              <p class="step-desc">Os resultados são renderizados com rolagem virtual (suporta milhares de linhas sem lentidão) exibindo o tipo SQL de cada coluna. Toda query executada fica salva no painel de <strong>Histórico</strong> local para reutilização em 1 clique.</p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="callout">
+          <strong>Fluxo de investigação integrada:</strong> sempre que você encontrar um botão <code>&lt;/&gt; SQL</code> em qualquer outra tela (duplicatas de grão, falhas de contrato DQ, linhas modificadas no Diff, chaves órfãs na Modelagem ER ou violações SCD2), clicar nele abre automaticamente o SQL Workbench já preenchido com a consulta pronta para investigar as linhas problemáticas.
+        </div>
+      </section>
+
+      <!-- 4. JOINs & SQL Linter -->
+      <section id="joins">
+        <h2>
+          <span class="h2-left"><span class="sec-index">04</span> JOINs &amp; SQL Linter</span>
+          <span class="kbd">Alt+4</span>
+        </h2>
+        <p>Evite o erro mais caro em pipelines analíticos: métricas infladas silenciosamente por <em>Fan-out</em>, <em>Chasm Trap</em> ou filtros mal posicionados.</p>
+
+        <ol class="steps">
+          <li class="step searchable-item">
+            <span class="step-num">1</span>
+            <div class="step-body">
+              <div class="step-title">Cole sua query SQL com JOINs (ou clique em Cenário Demo)</div>
+              <p class="step-desc">Suporta múltiplos <code>JOIN</code>s encadeados e CTEs (<code>WITH ... AS (...)</code>). Clique em <strong>Auditar Query</strong>.</p>
+            </div>
+          </li>
+          <li class="step searchable-item">
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <div class="step-title">Analise a Cascata de Explosão de Linhas</div>
+              <p class="step-desc">O painel mostra quantas linhas existiam na tabela base e o impacto exato (<code>Antes → Depois → Fator ×</code>) de cada <code>JOIN</code>. Quando houver multiplicação (<strong>Fan-out</strong> ou <strong>Chasm Trap</strong>), o DataAudit lista as <strong>chaves duplicadas na tabela da direita</strong> que causaram a explosão.</p>
+            </div>
+          </li>
+          <li class="step searchable-item">
+            <span class="step-num">3</span>
+            <div class="step-body">
+              <div class="step-title">Corrija os avisos do Linter SQL (6 regras)</div>
+              <p class="step-desc">Consulte abaixo como agir diante de cada alerta reportado pelo Linter:</p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Alerta do Linter SQL</th><th>O que acontece na prática</th><th>Como corrigir</th></tr>
+            </thead>
+            <tbody>
+              <tr class="searchable-item">
+                <td><strong>LEFT JOIN sabotado no WHERE</strong></td>
+                <td>Filtrar coluna da tabela direita no <code>WHERE</code> elimina linhas sem match e transforma o <code>LEFT JOIN</code> em <code>INNER JOIN</code>.</td>
+                <td>Mova a condição para a cláusula <code>ON</code> do <code>LEFT JOIN</code> (exceto anti-joins <code>IS NULL</code>).</td>
+              </tr>
+              <tr class="searchable-item">
+                <td><strong>NOT IN com subquery anulável</strong></td>
+                <td>Se a subquery retornar um único <code>NULL</code>, o <code>NOT IN</code> retorna <strong>0 linhas</strong>. O DataAudit verifica no DuckDB se há <code>NULL</code> real!</td>
+                <td>Substitua por <code>NOT EXISTS</code> ou adicione <code>WHERE col IS NOT NULL</code> na subquery.</td>
+              </tr>
+              <tr class="searchable-item">
+                <td><strong>Divisão sem NULLIF</strong></td>
+                <td>Denominador igual a zero causa erro ou valor <code>Infinity</code>/<code>NaN</code>.</td>
+                <td>Use <code>numerador / NULLIF(denominador, 0)</code>.</td>
+              </tr>
+              <tr class="searchable-item">
+                <td><strong>AVG() sobre agregado ou razão</strong></td>
+                <td>"Média de médias" distorce KPIs quando os grupos têm tamanhos diferentes.</td>
+                <td>Calcule a média ponderada: <code>SUM(numerador) / NULLIF(SUM(denominador), 0)</code>.</td>
+              </tr>
+              <tr class="searchable-item">
+                <td><strong>Ordenação não determinística</strong></td>
+                <td><code>DISTINCT ON</code> ou <code>LIMIT</code> sem critério de desempate retorna linhas diferentes entre execuções.</td>
+                <td>Adicione coluna de desempate única no <code>ORDER BY</code> (ex.: <code>updated_at DESC, id DESC</code>).</td>
+              </tr>
+              <tr class="searchable-item">
+                <td><strong>SELECT * em modelo</strong></td>
+                <td>Quebra contratos downstream quando novas colunas entram ou mudam de posição.</td>
+                <td>Liste explicitamente as colunas esperadas no modelo final.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. Contratos DQ & dbt -->
+      <section id="contratos-dq">
+        <h2>
+          <span class="h2-left"><span class="sec-index">05</span> Contratos DQ &amp; Exportação dbt</span>
+          <span class="kbd">Alt+5</span>
+        </h2>
+        <p>Transforme descobertas do Raio-X em regras reutilizáveis de qualidade, execute a validação localmente e exporte artefatos prontos para PRs e projetos <strong>dbt Core</strong>.</p>
+
+        <ol class="steps">
+          <li class="step searchable-item">
+            <span class="step-num">1</span>
+            <div class="step-body">
+              <div class="step-title">Escolha a tabela e gere regras em 1 clique</div>
+              <p class="step-desc">Selecione a tabela no topo e clique em <strong>Sugerir Regras do Raio-X</strong> para criar automaticamente regras de <code>unique</code>, <code>not_null</code>, <code>range</code> e <code>cross_column</code> — ou adicione regras manualmente entre os 7 tipos disponíveis:</p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="card-grid">
+          <div class="card searchable-item">
+            <div class="card-title">Regras de Coluna &amp; Referência</div>
+            <ul class="card-list">
+              <li><code>unique</code> — garante ausência de duplicatas.</li>
+              <li><code>not_null</code> — garante preenchimento obrigatório.</li>
+              <li><code>accepted_values</code> — lista fechada de valores válidos (ex.: <code>PAID, PENDING, CANCELLED</code>).</li>
+              <li><code>relationships</code> — verifica se os valores existem em outra tabela pai.</li>
+              <li><code>range</code> — valida mínimo e/ou máximo numérico ou de data.</li>
+            </ul>
+          </div>
+          <div class="card searchable-item">
+            <div class="card-title">Regras Cross-Column &amp; SQL Livre</div>
+            <ul class="card-list">
+              <li><code>cross_column</code> — compara colunas na mesma linha (ex.: <code>delivered_at &gt;= created_at</code>). Escolha <strong><code>ignore_nulls</code></strong> (ignora linhas onde um lado é nulo, como pedidos ainda não entregues) ou <strong><code>fail_on_null</code></strong> (reprova qualquer nulo).</li>
+              <li><code>singular_sql</code> — escreva qualquer SQL que retorne apenas as linhas violadoras.</li>
+            </ul>
+          </div>
+        </div>
+
+        <ol class="steps" style="margin-top:14px;">
+          <li class="step searchable-item">
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <div class="step-title">Execute o contrato e salve localmente</div>
+              <p class="step-desc">Clique em <strong>Executar Contrato</strong>. Cada regra mostra status (<code>PASS</code>, <code>WARN</code>, <code>FAIL</code>), total exato de linhas reprovadas e botão para abrir as falhas no SQL Workbench. Os contratos ficam salvos automaticamente no navegador/desktop por tabela.</p>
+            </div>
+          </li>
+          <li class="step searchable-item">
+            <span class="step-num">3</span>
+            <div class="step-body">
+              <div class="step-title">Exporte para dbt Core ou Relatório LGPD-Safe</div>
+              <p class="step-desc">
+                • Na aba <strong>dbt schema.yml</strong>: copie ou baixe o YAML (<code>version: 2</code>, <code>data_tests:</code>, tags <code>meta.pii</code>) + testes singulares <code>tests/assert_*.sql</code>.<br/>
+                • Na aba <strong>Relatório MD / JSON</strong>: mantenha ativado o toggle <strong>Ocultar amostras de linhas (Metadata-Only · LGPD Safe)</strong> ao compartilhar em Jira, Slack, Confluence ou Pull Requests — assim <strong>nenhum dado real ou PII</strong> entra no documento.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 6. Diff & Reconciliação -->
+      <section id="diff-recon">
+        <h2>
+          <span class="h2-left"><span class="sec-index">06</span> Diff &amp; Reconciliação de Camadas</span>
+          <span class="kbd">Alt+6</span>
+        </h2>
+        <p>Ideal para validar refatorações de pipelines, migrações de ETL ou comparar entregas entre dias/lotes e camadas <em>Bronze → Silver → Gold</em>.</p>
+
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="diff-tab-drift" type="button">Schema Drift</button>
+          <button class="tab-btn" data-tab="diff-tab-batch" type="button">Batch Diff (EXCEPT ALL &amp; Chave)</button>
+          <button class="tab-btn" data-tab="diff-tab-recon" type="button">Reconciliação Bronze → Silver → Gold</button>
+        </div>
+
+        <div id="diff-tab-drift" class="tab-panel active">
+          <div class="card searchable-item">
+            <div class="card-title">Como detectar quebras de schema entre dois arquivos ou tabelas</div>
+            <p class="card-desc">1. Selecione a tabela <strong>Origem (Antes)</strong> e a tabela <strong>Destino (Depois)</strong>.<br/>
+            2. Clique em <strong>Comparar Schemas</strong>.<br/>
+            3. O DataAudit classifica cada coluna em <code>added</code> (nova), <code>removed</code> (removida — <em>breaking</em>), <code>type_widened</code> (ex.: <code>INT → BIGINT</code>, seguro), <code>type_narrowed</code> (ex.: <code>DOUBLE → INT</code> — <em>breaking</em>) ou <code>type_incompatible</code> (ex.: <code>VARCHAR → DATE</code> — <em>breaking</em>).</p>
+          </div>
+        </div>
+
+        <div id="diff-tab-batch" class="tab-panel">
+          <div class="card searchable-item">
+            <div class="card-title">Como comparar linhas exatamente (Antes → Depois)</div>
+            <p class="card-desc">1. Escolha as tabelas <strong>Origem (A)</strong> e <strong>Destino (B)</strong>.<br/>
+            2. <strong>Sem chave primária:</strong> o motor executa <code>A EXCEPT ALL B</code> e <code>B EXCEPT ALL A</code> para contar em segundos quantas linhas diferem.<br/>
+            3. <strong>Com chave primária (recomendado):</strong> marque a(s) coluna(s) de chave (ex.: <code>order_id</code>). O DataAudit separa exatamente os registros <strong>Inseridos (+)</strong>, <strong>Removidos (−)</strong>, <strong>Modificados (~)</strong> e <strong>Inalterados (=)</strong>, ranqueia quais colunas sofreram mais alterações e exibe o comparativo campo a campo <em>Antes → Depois</em>.</p>
+          </div>
+        </div>
+
+        <div id="diff-tab-recon" class="tab-panel">
+          <div class="card searchable-item">
+            <div class="card-title">Como auditar perda de volume ou receita entre camadas</div>
+            <p class="card-desc">1. Adicione 2 ou mais estágios em ordem (ex.: <strong>Bronze</strong> → <strong>Silver</strong> → <strong>Gold</strong>) vinculando cada estágio a uma tabela carregada.<br/>
+            2. Adicione as métricas de negócio que precisam "fechar a conta" (ex.: <code>SUM(amount)</code>, <code>COUNT DISTINCT(customer_id)</code>, <code>AVG(ticket)</code>) e defina a tolerância aceita (ex.: <code>0%</code> para receita, <code>1%</code> para deduplicação esperada).<br/>
+            3. Clique em <strong>Executar Reconciliação</strong> para visualizar os deltas (<code>Δ absoluto</code> e <code>Δ %</code>) de cada transição.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Temporal & SCD2 -->
+      <section id="temporal-scd2">
+        <h2>
+          <span class="h2-left"><span class="sec-index">07</span> Completude Temporal &amp; Integridade SCD Tipo 2</span>
+          <span class="kbd">Alt+7</span>
+        </h2>
+        <p>Descubra dias faltantes em cargas incrementais, quedas silenciosas de volume e bugs de vigência em dimensões históricas.</p>
+
+        <div class="card-grid">
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">Modo 1: Completude Temporal</span>
+              <span class="badge"><span class="dot dot-info"></span>Séries &amp; Cargas</span>
+            </div>
+            <ul class="card-list">
+              <li>Selecione a <strong>tabela</strong>, a <strong>coluna de data/timestamp</strong> e a <strong>granularidade</strong> (<code>Auto</code>, horária, diária ou mensal).</li>
+              <li>Opcionalmente, escolha uma coluna de <strong>Agrupamento</strong> (ex.: <code>store_uf</code> ou <code>canal</code>) para detectar se alguma filial/estado parou de enviar dados.</li>
+              <li>Inspecione o % de cobertura, intervalos de <strong>buracos consecutivos (gaps)</strong>, <strong>quedas/picos de volume</strong> (mediana/IQR), <strong>datas futuras</strong>, <strong>datas sentinela</strong> (<code>1900-01-01</code>, <code>9999-12-31</code>) e o <strong>Freshness Lag</strong> (há quantos dias/horas a tabela não atualiza).</li>
+            </ul>
+          </div>
+
+          <div class="card searchable-item">
+            <div class="card-header">
+              <span class="card-title">Modo 2: Integridade SCD Tipo 2</span>
+              <span class="badge"><span class="dot dot-violet"></span>Histórico</span>
+            </div>
+            <ul class="card-list">
+              <li>Selecione a dimensão histórica — o DataAudit já tenta preencher automaticamente a <strong>Chave de Negócio</strong>, <code>valid_from</code>, <code>valid_to</code> e a flag <code>is_current</code>.</li>
+              <li>Clique em <strong>Auditar SCD Tipo 2</strong> para rodar as 6 validações: <em>intervalos invertidos</em>, <em>sobreposições</em>, <em>buracos históricos</em>, <em>múltiplos ativos</em>, <em>nenhum ativo</em> e <em>flag <code>is_current</code> inconsistente</em>.</li>
+              <li>Veja a <strong>mini-timeline visual</strong> das entidades quebradas, clique em <code>&lt;/&gt; SQL</code> para investigar no Workbench ou exporte os <strong>3 testes singulares dbt</strong> prontos.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Modelagem ER / Star Schema -->
+      <section id="modelagem-er">
+        <h2>
+          <span class="h2-left"><span class="sec-index">08</span> Modelagem ER / Star Schema</span>
+          <span class="kbd">Alt+8</span>
+        </h2>
+        <p>Visualize relacionamentos entre tabelas em um diagrama interativo, audite boas práticas de modelagem dimensional (10 regras) e valide se as Foreign Keys realmente batem nos dados do DuckDB.</p>
+
+        <ol class="steps">
+          <li class="step searchable-item">
+            <span class="step-num">1</span>
+            <div class="step-body">
+              <div class="step-title">Escolha de onde vem o modelo (3 fontes + Demo)</div>
+              <p class="step-desc">
+                • <strong>Sessão DuckDB:</strong> clique em <strong>Sessão DuckDB</strong> no topo para gerar o diagrama automaticamente a partir das tabelas já importadas (o DataAudit infere PKs, FKs <code>*_id</code>/<code>*_sk</code> e papéis <code>FACT</code>, <code>DIM</code>, <code>STG</code> e <code>BRG</code>).<br/>
+                • <strong>SQL DDL:</strong> abra a aba <strong>Importar → SQL DDL</strong>, cole seus scripts <code>CREATE TABLE</code> / <code>ALTER TABLE</code> e clique em <strong>Analisar SQL DDL &amp; Auditar</strong>.<br/>
+                • <strong>DBML:</strong> abra a aba <strong>Importar → DBML</strong>, cole código no formato <code>dbdiagram.io</code> e gere o diagrama.<br/>
+                • <strong>Cenário Demo:</strong> cria em 1 clique um modelo e-commerce no DuckDB com Snowflake profundo, PII na Fato e chaves órfãs reais.
+              </p>
+            </div>
+          </li>
+          <li class="step searchable-item">
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <div class="step-title">Navegue no diagrama e foque achados do Linter</div>
+              <p class="step-desc">Arraste tabelas livremente, use o scroll para zoom, alterne entre layout horizontal (<code>LR</code>) e vertical (<code>TB</code>), ou clique em <strong>Auto-Layout</strong> e <strong>Fit</strong>. Na aba <strong>Linter</strong> à direita, <strong>clique em qualquer achado</strong> para o canvas dar zoom e destacar exatamente as tabelas afetadas.</p>
+            </div>
+          </li>
+          <li class="step searchable-item">
+            <span class="step-num">3</span>
+            <div class="step-body">
+              <div class="step-title">Valide Foreign Keys nos dados reais (<code>Validar FKs</code>)</div>
+              <p class="step-desc">Clique em <strong>Validar FKs</strong> (no topo ou na aba <strong>FKs Runtime</strong>). Para cada aresta cujas tabelas estejam carregadas no DuckDB, o DataAudit executa um <code>LEFT ANTI JOIN</code> real: arestas íntegras ficam <strong>verdes</strong> e arestas com chaves órfãs ficam <strong>vermelhas animadas</strong> exibindo a contagem (ex.: <code>customer_id · 2 órfãos</code>) com botão <code>&lt;/&gt; SQL</code> para abrir as linhas problemáticas.</p>
+            </div>
+          </li>
+          <li class="step searchable-item">
+            <span class="step-num">4</span>
+            <div class="step-body">
+              <div class="step-title">Exporte DBML ou Relatório de Modelagem</div>
+              <p class="step-desc">Na aba <strong>DBML / Relatório</strong>, copie ou baixe o script <code>.dbml</code> gerado por engenharia reversa (pronto para versionar ou colar no dbdiagram.io) e exporte o relatório de modelagem em <strong>Markdown</strong> ou <strong>JSON</strong>.</p>
+            </div>
+          </li>
+        </ol>
+
+        <h3>O que as 10 regras do Linter ER / Star verificam</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Regra</th><th>Severidade</th><th>O que significa para o seu modelo</th></tr>
+            </thead>
+            <tbody>
+              <tr class="searchable-item"><td><strong>Tabela sem Primary Key</strong></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL</span></td><td>Tabela sem PK declarada ou inferida — alto risco de duplicação e fan-out em JOINs.</td></tr>
+              <tr class="searchable-item"><td><strong>Relacionamento Fact → Fact</strong></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL</span></td><td>Duas tabelas fato ligadas diretamente; prefira cruzar via dimensões conformadas (<em>drill-across</em>).</td></tr>
+              <tr class="searchable-item"><td><strong>PII dentro de tabela Fato</strong></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL</span></td><td>Colunas como e-mail, CPF ou telefone na fato expõem dados LGPD; mova para dimensão isolada.</td></tr>
+              <tr class="searchable-item"><td><strong>Tipo divergente na FK</strong></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL/WARN</span></td><td>FK e PK com tipos diferentes (ex.: <code>VARCHAR</code> vs <code>INTEGER</code>) causam falhas de match (como <code>'0101'</code> vs <code>101</code>) e lentidão.</td></tr>
+              <tr class="searchable-item"><td><strong>Ciclo ou FK duplicada</strong></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL/WARN</span></td><td>Dependência circular entre tabelas ou constraint repetida.</td></tr>
+              <tr class="searchable-item"><td><strong>Snowflake profundo (≥ 3 saltos)</strong></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>Cadeia longa de dimensões (ex.: <code>fato → produto → categoria → departamento</code>) dificulta BI; avalie desnormalizar.</td></tr>
+              <tr class="searchable-item"><td><strong>Tabela isolada / órfã</strong></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>Tabela sem nenhum relacionamento com o restante do diagrama.</td></tr>
+              <tr class="searchable-item"><td><strong>Tabela Fato monolítica</strong></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>Mais de 40 colunas ou muitos atributos textuais misturados às métricas na fato.</td></tr>
+              <tr class="searchable-item"><td><strong>Drift de nomenclatura</strong></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>Mistura de <code>snake_case</code> com <code>camelCase</code>/<code>PascalCase</code> entre tabelas.</td></tr>
+              <tr class="searchable-item"><td><strong>Risco estrutural de Chasm Trap</strong></td><td><span class="badge"><span class="dot dot-info"></span>INFO</span></td><td>Duas fatos convergem <code>N:1</code> para a mesma dimensão hub; pré-agregue antes de juntar as duas fatos.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. Motor & Privacidade -->
+      <section id="configuracoes">
+        <h2>
+          <span class="h2-left"><span class="sec-index">09</span> Motor &amp; Privacidade</span>
+          <span class="kbd">Alt+9</span>
+        </h2>
+        <p>Personalize aparência, limites de recursos da sua máquina e padrões de proteção de dados.</p>
+
+        <div class="card-grid">
+          <div class="card searchable-item">
+            <div class="card-title">Aparência &amp; Workspace</div>
+            <p class="card-desc">Escolha entre <strong>Dark Precision Studio</strong> e <strong>Light Precision Studio</strong>, e defina se prefere iniciar com a barra lateral recolhida (<em>Icon Rail</em>) para ganhar espaço em tabelas muito largas.</p>
+          </div>
+          <div class="card searchable-item">
+            <div class="card-title">Limites de Memória, CPU &amp; Timeout</div>
+            <p class="card-desc">No Desktop, ajuste o teto de RAM do DuckDB (MB), número de threads de CPU, timeout padrão por query (em segundos) e limite de linhas exibidas no preview. Clique em <strong>Salvar e Aplicar</strong> para aplicar imediatamente.</p>
+          </div>
+          <div class="card searchable-item">
+            <div class="card-title">Padrões de Privacidade &amp; Ingestão</div>
+            <p class="card-desc">Ative por padrão <strong>Ocultar amostras de linhas ao exportar (Metadata-Only)</strong> para segurança LGPD e <strong>Marcar <code>all_varchar</code> em CSV/XLSX</strong> caso trabalhe com muitos códigos/CPFs com zeros à esquerda.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Atalhos -->
+      <section id="atalhos">
+        <h2>
+          <span class="h2-left"><span class="sec-index">KEYS</span> Atalhos de Teclado</span>
+        </h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Atalho</th><th>O que faz</th></tr></thead>
+            <tbody>
+              <tr class="searchable-item"><td><span class="kbd">Ctrl</span> + <span class="kbd">K</span></td><td>Abre a <strong>Command Palette</strong> para pular entre telas, trocar tabela ativa ou rodar ações rápidas</td></tr>
+              <tr class="searchable-item"><td><span class="kbd">Ctrl</span> + <span class="kbd">B</span></td><td>Recolhe ou expande a barra lateral</td></tr>
+              <tr class="searchable-item"><td><span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">L</span></td><td>Alterna entre Modo Escuro e Modo Claro</td></tr>
+              <tr class="searchable-item"><td><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span></td><td>Executa a consulta no SQL Workbench ou no Auditor de JOINs</td></tr>
+              <tr class="searchable-item"><td><span class="kbd">Alt</span> + <span class="kbd">1</span> .. <span class="kbd">9</span></td><td>Navega diretamente para cada um dos 9 workspaces</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FAQ & Solução de Problemas -->
+      <section id="faq">
+        <h2>
+          <span class="h2-left"><span class="sec-index">FAQ</span> Perguntas Frequentes &amp; Solução de Problemas</span>
+        </h2>
+
+        <details class="searchable-item" open>
+          <summary>Os meus arquivos ou dados corporativos são enviados para algum servidor?</summary>
+          <div class="faq-body">
+            <strong>Não.</strong> O DataAudit opera em modo <strong>Offline Only</strong>: 100% do processamento SQL, profiling, scanner PII e modelagem acontece localmente na sua máquina (via DuckDB nativo no Desktop ou DuckDB-Wasm na memória do navegador no Web Fallback). Além disso, os relatórios Markdown/JSON ativam o modo <strong>Metadata-Only</strong> por padrão para não expor linhas brutas nem PII ao colar em chamados ou PRs.
+          </div>
+        </details>
+
+        <details class="searchable-item">
+          <summary>Os zeros à esquerda do meu CPF / CEP / código sumiram ao abrir um CSV. Como evitar?</summary>
+          <div class="faq-body">
+            Na tela <strong>Fontes &amp; Ingestão</strong> (<code>Alt+1</code>), marque a opção <strong><code>all_varchar</code></strong> antes de registrar o arquivo CSV/TSV — isso instrui o DuckDB a ler todas as colunas como texto preservando <code>01234567890</code> intacto. Você também pode deixar essa opção marcada por padrão em <strong>Motor &amp; Privacidade</strong> (<code>Alt+9</code>).
+          </div>
+        </details>
+
+        <details class="searchable-item">
+          <summary>Qual o limite de tamanho de arquivo? Quando usar Desktop vs. Web Fallback?</summary>
+          <div class="faq-body">
+            No <strong>Web Fallback</strong> (navegador), os arquivos ficam na memória da aba — recomendamos até <strong>~300 MB</strong>. Para arquivos de <strong>vários GBs</strong>, múltiplos <code>.parquet</code> com padrão glob (<code>*.parquet</code>) ou bancos <code>.duckdb</code> locais, use a versão <strong>Desktop Windows</strong>, que lê direto do SSD (Zero-Copy) e faz <em>disk spilling</em> automático quando a consulta ultrapassa a RAM configurada.
+          </div>
+        </details>
+
+        <details class="searchable-item">
+          <summary>Uma consulta muito pesada demorou demais ou travou. O que faço?</summary>
+          <div class="faq-body">
+            Clique no botão <strong>Cancelar</strong> no SQL Workbench — o motor interrompe a consulta sem fechar o aplicativo. Caso queira limpar todas as tabelas temporárias e recomeçar do zero, clique no ícone de <strong>Reiniciar Sessão</strong> no canto superior direito da Topbar (ou em <strong>Motor &amp; Privacidade → Reiniciar Sessão DuckDB</strong>).
+          </div>
+        </details>
+
+        <details class="searchable-item">
+          <summary>Ao tentar anexar um banco <code>.duckdb</code>, recebo erro de arquivo bloqueado.</summary>
+          <div class="faq-body">
+            O DataAudit sempre anexa bancos <code>.duckdb</code> em modo <code>READ_ONLY</code>, mas o DuckDB exige que nenhum outro processo (como DBeaver, Python ou CLI) esteja segurando uma conexão de escrita aberta no mesmo arquivo. Feche a sessão de escrita no outro programa e tente anexar novamente.
+          </div>
+        </details>
+
+        <details class="searchable-item">
+          <summary>Como levar as regras que criei no DataAudit para o meu projeto dbt?</summary>
+          <div class="faq-body">
+            Em <strong>Contratos DQ &amp; dbt</strong> (<code>Alt+5</code>), clique na aba <strong>dbt schema.yml</strong> para baixar o arquivo YAML pronto com <code>data_tests:</code> e tags <code>meta.pii</code>, além dos arquivos SQL singulares (<code>tests/assert_*.sql</code>) para regras de intervalo e cross-column. Para tabelas históricas, a tela <strong>Temporal &amp; SCD2</strong> (<code>Alt+7</code>) também exporta 3 testes singulares dbt prontos.
+          </div>
+        </details>
+      </section>
+
+      <footer>
+        <span>DataAudit <strong>v0.2.0</strong> · Guia de Uso Offline</span>
+        <span>
+          <a href="architecture.html">Documentação Técnica &amp; Arquitetura →</a>
+          ·
+          <a href="https://github.com/isaiassousa032/DataAudit" target="_blank" rel="noopener noreferrer">GitHub</a>
+          ·
+          <a href="https://github.com/isaiassousa032/DataAudit/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        </span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('themeToggle');
+      const themeLabel = document.getElementById('themeLabel');
+
+      function applyTheme(theme) {
+        const resolved = theme === 'light' ? 'light' : 'dark';
+        root.setAttribute('data-theme', resolved);
+        themeLabel.textContent = resolved === 'dark' ? 'Modo Claro' : 'Modo Escuro';
+        try { localStorage.setItem('dataaudit-docs-theme', resolved); } catch (_) {}
+      }
+
+      try {
+        const saved = localStorage.getItem('dataaudit-docs-theme');
+        if (saved === 'light' || saved === 'dark') applyTheme(saved);
+      } catch (_) {}
+
+      themeBtn.addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+      });
+
+      // Abas interativas (Diff & Reconciliação)
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          tabButtons.forEach((b) => b.classList.toggle('active', b === btn));
+          tabPanels.forEach((p) => p.classList.toggle('active', p.id === target));
+        });
+      });
+
+      // Copiar blocos de código
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const pre = btn.parentElement.querySelector('pre');
+          if (!pre) return;
+          try {
+            await navigator.clipboard.writeText(pre.innerText);
+            const prev = btn.textContent;
+            btn.textContent = 'Copiado!';
+            setTimeout(() => { btn.textContent = prev; }, 1600);
+          } catch (_) {
+            btn.textContent = 'Erro';
+          }
+        });
+      });
+
+      // Busca instantânea (Ctrl+K)
+      const searchInput = document.getElementById('docSearch');
+      const searchStatus = document.getElementById('searchStatus');
+      const searchStatusText = document.getElementById('searchStatusText');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const searchableItems = Array.from(document.querySelectorAll('.searchable-item'));
+
+      function applySearch(rawQuery) {
+        const q = rawQuery.trim().toLowerCase();
+        if (!q) {
+          searchableItems.forEach((el) => el.classList.remove('hidden-by-search'));
+          searchStatus.classList.remove('visible');
+          const activeBtn = document.querySelector('.tab-btn.active');
+          const activeTarget = activeBtn ? activeBtn.getAttribute('data-tab') : 'diff-tab-drift';
+          tabPanels.forEach((p) => p.classList.toggle('active', p.id === activeTarget));
+          return;
+        }
+        tabPanels.forEach((p) => p.classList.add('active'));
+        let matches = 0;
+        searchableItems.forEach((el) => {
+          const hit = el.textContent.toLowerCase().includes(q);
+          el.classList.toggle('hidden-by-search', !hit);
+          if (hit) {
+            matches += 1;
+            if (el.tagName === 'DETAILS') el.open = true;
+          }
+        });
+        searchStatusText.textContent =
+          matches === 0
+            ? `Nenhum tópico encontrado para "${rawQuery.trim()}".`
+            : `${matches} tópico(s) encontrado(s) para "${rawQuery.trim()}".`;
+        searchStatus.classList.add('visible');
+      }
+
+      searchInput.addEventListener('input', (e) => applySearch(e.target.value));
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        applySearch('');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        } else if (e.key === 'Escape' && document.activeElement === searchInput) {
+          searchInput.value = '';
+          applySearch('');
+          searchInput.blur();
+        }
+      });
+
+      // Scroll-Spy na Sidebar
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+      const sections = tocLinks
+        .map((link) => document.querySelector(link.getAttribute('href')))
+        .filter(Boolean);
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const id = '#' + entry.target.id;
+              tocLinks.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === id));
+            }
+          });
+        },
+        { rootMargin: '-15% 0px -70% 0px', threshold: 0.05 }
+      );
+      sections.forEach((sec) => observer.observe(sec));
+    })();
+  </script>
+</body>
+</html>

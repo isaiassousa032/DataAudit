@@ -2,7 +2,7 @@
 
 Ferramenta **Desktop local-first** (com **Fallback Web opcional** via interface `DataEngine` desacoplada) para **auditoria, diagnóstico e validação determinística de dados reais** sobre **DuckDB** — sem enviar nenhum dado corporativo para servidores externos.
 
-> Planejamento arquitetural e roadmap completo em [docs/PLANNING.md](./docs/PLANNING.md).
+> **Documentação offline em HTML:** [Guia de Uso (`docs/index.html`)](./docs/index.html) · [Documentação Técnica & Arquitetura (`docs/architecture.html`)](./docs/architecture.html) · [Planejamento & Roadmap (`docs/PLANNING.md`)](./docs/PLANNING.md)
 
 ---
 
