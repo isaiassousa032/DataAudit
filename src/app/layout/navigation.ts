@@ -57,12 +57,21 @@ export const WORKSPACE_NAV_ITEMS: WorkspaceNavMeta[] = [
     group: 'workspace',
   },
   {
+    id: 'diff',
+    label: 'Diff & Reconciliação',
+    shortLabel: 'Diff & Recon',
+    description: 'Schema Drift, Batch Diff (EXCEPT ALL / Chave) e Reconciliação Bronze→Silver→Gold',
+    shortcut: 'Alt+6',
+    altDigit: '6',
+    group: 'workspace',
+  },
+  {
     id: 'settings',
     label: 'Motor & Privacidade',
     shortLabel: 'Configurações',
     description: 'Aparência, diagnóstico do DuckDB, memória/threads e política offline',
-    shortcut: 'Alt+6',
-    altDigit: '6',
+    shortcut: 'Alt+7',
+    altDigit: '7',
     group: 'system',
   },
 ];

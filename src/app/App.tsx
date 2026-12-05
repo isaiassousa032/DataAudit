@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { AppShell } from '@/app/layout/AppShell';
 import { WORKSPACE_NAV_ITEMS } from '@/app/layout/navigation';
 import { useAuditStore } from '@/app/store/useAuditStore';
+import { DiffReconciliationWorkspace } from '@/features/diff-reconciliation';
 import { DqContractsWorkspace } from '@/features/dq-contracts';
 import { JoinAuditWorkspace } from '@/features/join-audit';
 import { SettingsWorkspace } from '@/features/settings/SettingsWorkspace';
@@ -92,6 +93,7 @@ export function App() {
       {activeView === 'workbench' && <SqlWorkbenchWorkspace />}
       {activeView === 'joins' && <JoinAuditWorkspace />}
       {activeView === 'dq' && <DqContractsWorkspace />}
+      {activeView === 'diff' && <DiffReconciliationWorkspace />}
       {activeView === 'settings' && <SettingsWorkspace />}
     </AppShell>
   );

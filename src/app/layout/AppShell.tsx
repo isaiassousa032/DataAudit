@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ChevronRight,
   FileCheck2,
+  GitCompareArrows,
   GitMerge,
   HardDrive,
   Moon,
@@ -35,6 +36,7 @@ const VIEW_ICONS: Record<ActiveWorkspaceView, ReactNode> = {
   workbench: <TerminalSquare className="w-4 h-4 shrink-0" />,
   joins: <GitMerge className="w-4 h-4 shrink-0" />,
   dq: <FileCheck2 className="w-4 h-4 shrink-0" />,
+  diff: <GitCompareArrows className="w-4 h-4 shrink-0" />,
   settings: <Sliders className="w-4 h-4 shrink-0" />,
 };
 

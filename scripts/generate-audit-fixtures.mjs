@@ -41,6 +41,69 @@ async function generateParquetFixtures(conn) {
   `);
 
   await conn.run(`COPY clean_orders TO '${cleanPath}' (FORMAT PARQUET, COMPRESSION ZSTD);`);
+
+  // Fase 2A fixtures: Batch Diff + Schema Drift + Layer Reconciliation
+  const batchV1Path = posixPath(path.join(outDir, 'orders_batch_v1.parquet'));
+  const batchV2Path = posixPath(path.join(outDir, 'orders_batch_v2.parquet'));
+  const reconBronzePath = posixPath(path.join(outDir, 'recon_bronze.parquet'));
+  const reconSilverPath = posixPath(path.join(outDir, 'recon_silver.parquet'));
+  const reconGoldPath = posixPath(path.join(outDir, 'recon_gold.parquet'));
+
+  await conn.run(`
+    CREATE OR REPLACE TABLE orders_batch_v1 AS
+    SELECT
+      order_id::INTEGER AS order_id,
+      customer_id::INTEGER AS customer_id,
+      status::VARCHAR AS status,
+      amount::DECIMAL(10,2) AS amount,
+      legacy_channel::VARCHAR AS legacy_channel,
+      updated_at::TIMESTAMP AS updated_at
+    FROM (VALUES
+      (101, 501, 'PAID',      250.00, 'WEB', TIMESTAMP '2026-01-10 10:00:00'),
+      (102, 502, 'PENDING',   180.50, 'APP', TIMESTAMP '2026-01-11 11:30:00'),
+      (103, 503, 'PAID',      420.00, 'WEB', TIMESTAMP '2026-01-12 09:15:00'),
+      (104, 504, 'CANCELLED',  95.00, 'POS', TIMESTAMP '2026-01-13 16:45:00'),
+      (105, 505, 'PAID',      310.00, 'APP', TIMESTAMP '2026-01-14 14:20:00')
+    ) AS t(order_id, customer_id, status, amount, legacy_channel, updated_at);
+  `);
+  await conn.run(`COPY orders_batch_v1 TO '${batchV1Path}' (FORMAT PARQUET, COMPRESSION ZSTD);`);
+
+  await conn.run(`
+    CREATE OR REPLACE TABLE orders_batch_v2 AS
+    SELECT
+      order_id::BIGINT AS order_id,
+      customer_id::VARCHAR AS customer_id,
+      status::VARCHAR AS status,
+      amount::DECIMAL(8,1) AS amount,
+      updated_at::DATE AS updated_at,
+      discount_pct::DOUBLE AS discount_pct
+    FROM (VALUES
+      (101, '501', 'PAID',    250.0, DATE '2026-01-10', 0.0),
+      (102, '502', 'PAID',    195.0, DATE '2026-01-11', 5.0),
+      (103, '503', 'REFUND',  420.0, DATE '2026-01-12', 0.0),
+      (105, '505', 'PAID',    310.0, DATE '2026-01-14', 10.0),
+      (106, '506', 'PAID',    540.0, DATE '2026-02-01', 0.0)
+    ) AS t(order_id, customer_id, status, amount, updated_at, discount_pct);
+  `);
+  await conn.run(`COPY orders_batch_v2 TO '${batchV2Path}' (FORMAT PARQUET, COMPRESSION ZSTD);`);
+
+  await conn.run(`
+    CREATE OR REPLACE TABLE recon_bronze AS
+    SELECT * FROM (VALUES
+      (1, 200.00, 2),
+      (2, 150.00, 1),
+      (3, 300.00, 3),
+      (4, 170.00, 2),
+      (5, 180.00, 1)
+    ) AS t(order_id, net_amount, qty);
+  `);
+  await conn.run(`COPY recon_bronze TO '${reconBronzePath}' (FORMAT PARQUET, COMPRESSION ZSTD);`);
+  await conn.run(`COPY recon_bronze TO '${reconSilverPath}' (FORMAT PARQUET, COMPRESSION ZSTD);`);
+  await conn.run(`
+    CREATE OR REPLACE TABLE recon_gold AS
+    SELECT * FROM recon_bronze WHERE order_id <> 5;
+  `);
+  await conn.run(`COPY recon_gold TO '${reconGoldPath}' (FORMAT PARQUET, COMPRESSION ZSTD);`);
 }
 
 function generateCsvAndJsonFixtures() {

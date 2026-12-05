@@ -7,3 +7,6 @@ export * from './tableAuditOrchestrator';
 export * from './joinAnalyzerEngine';
 export * from './sqlLinterEngine';
 export * from './dqContractEngine';
+export * from './schemaDriftEngine';
+export * from './batchDiffEngine';
+export * from './reconciliationEngine';
