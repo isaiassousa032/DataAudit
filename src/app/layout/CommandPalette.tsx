@@ -3,6 +3,7 @@ import {
   Activity,
   CornerDownLeft,
   FileCheck2,
+  GitCompareArrows,
   GitMerge,
   HardDrive,
   Moon,
@@ -38,6 +39,7 @@ const VIEW_ICONS: Record<ActiveWorkspaceView, ReactNode> = {
   workbench: <TerminalSquare className="w-4 h-4" />,
   joins: <GitMerge className="w-4 h-4" />,
   dq: <FileCheck2 className="w-4 h-4" />,
+  diff: <GitCompareArrows className="w-4 h-4" />,
   settings: <Sliders className="w-4 h-4" />,
 };
 

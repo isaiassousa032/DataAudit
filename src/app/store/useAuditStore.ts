@@ -17,7 +17,14 @@ import {
 } from '@/core/storage';
 import type { TableAuditReport } from '@/core/types';
 
-export type ActiveWorkspaceView = 'sources' | 'xray' | 'workbench' | 'joins' | 'dq' | 'settings';
+export type ActiveWorkspaceView =
+  | 'sources'
+  | 'xray'
+  | 'workbench'
+  | 'joins'
+  | 'dq'
+  | 'diff'
+  | 'settings';
 
 interface AuditAppState {
   activeView: ActiveWorkspaceView;

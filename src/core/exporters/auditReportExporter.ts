@@ -1,7 +1,10 @@
 import type {
   AuditExportOptions,
+  BatchDiffReport,
   DqContractExecutionSummary,
   JoinStepAnalysis,
+  LayerReconciliationReport,
+  SchemaDriftReport,
   SqlLintReport,
   TableAuditReport,
 } from '@/core/types';
@@ -11,6 +14,9 @@ export interface AuditReportExportInput {
   dqSummary?: DqContractExecutionSummary;
   joinAnalysis?: JoinStepAnalysis;
   sqlLint?: SqlLintReport;
+  schemaDrift?: SchemaDriftReport;
+  batchDiff?: BatchDiffReport;
+  reconciliation?: LayerReconciliationReport;
   options: AuditExportOptions;
 }
 
@@ -24,7 +30,16 @@ function formatPct(ratio: number): string {
  * NENHUMA amostra de linha bruta ou valor PII cru seja incluído no texto exportado!
  */
 export function exportAuditReportToMarkdown(input: AuditReportExportInput): string {
-  const { tableReport, dqSummary, joinAnalysis, sqlLint, options } = input;
+  const {
+    tableReport,
+    dqSummary,
+    joinAnalysis,
+    sqlLint,
+    schemaDrift,
+    batchDiff,
+    reconciliation,
+    options,
+  } = input;
   const redact = options.redactRowSamples;
   const title =
     options.title ??
@@ -32,7 +47,11 @@ export function exportAuditReportToMarkdown(input: AuditReportExportInput): stri
       ? `Relatório de Auditoria DataAudit — \`${tableReport.tableName}\``
       : dqSummary
         ? `Relatório de Contrato DQ — \`${dqSummary.targetTable}\``
-        : 'Relatório de Auditoria DataAudit');
+        : schemaDrift
+          ? `Relatório de Schema Drift & Diff — \`${schemaDrift.sourceTable}\` → \`${schemaDrift.targetTable}\``
+          : reconciliation
+            ? `Relatório de Reconciliação de Camadas — DataAudit`
+            : 'Relatório de Auditoria DataAudit');
 
   const lines: string[] = [];
   lines.push(`# ${title}`);
@@ -187,6 +206,92 @@ export function exportAuditReportToMarkdown(input: AuditReportExportInput): stri
     lines.push('');
   }
 
+  if (schemaDrift) {
+    lines.push('## 5. Auditoria de Schema Drift');
+    lines.push('');
+    lines.push(
+      `- **Comparação:** \`${schemaDrift.sourceTable}\` (${schemaDrift.sourceColumnCount} cols) → \`${schemaDrift.targetTable}\` (${schemaDrift.targetColumnCount} cols)`
+    );
+    lines.push(
+      `- **Status:** ${schemaDrift.isBreaking ? '**BREAKING DRIFT DETECTADO**' : schemaDrift.hasAnyDrift ? 'Drift não-breaking detectado' : 'Schemas idênticos'} (Adicionadas: ${schemaDrift.counts.added} · Removidas: ${schemaDrift.counts.removed} · Widened: ${schemaDrift.counts.typeWidened} · Narrowed: ${schemaDrift.counts.typeNarrowed} · Incompatíveis: ${schemaDrift.counts.typeIncompatible})`
+    );
+    lines.push('');
+    lines.push('| Coluna | Mudança | Origem | Destino | Breaking | Detalhe |');
+    lines.push('|---|---|---|---|---|---|');
+    for (const col of schemaDrift.columns) {
+      lines.push(
+        `| \`${col.columnName}\` | \`${col.kind}\` | ${col.sourceType ? `\`${col.sourceType}\`` : '—'} | ${col.targetType ? `\`${col.targetType}\`` : '—'} | ${col.isBreaking ? 'SIM' : 'Não'} | ${col.detail} |`
+      );
+    }
+    lines.push('');
+  }
+
+  if (batchDiff) {
+    lines.push('## 6. Batch Diff (`EXCEPT ALL` & Chave)');
+    lines.push('');
+    lines.push(
+      `- **Volume:** \`${batchDiff.sourceTable}\` (${batchDiff.sourceRowCount.toLocaleString('pt-BR')} linhas) vs \`${batchDiff.targetTable}\` (${batchDiff.targetRowCount.toLocaleString('pt-BR')} linhas)`
+    );
+    lines.push(
+      `- **\`A EXCEPT ALL B\` (somente/alteradas na origem):** ${batchDiff.onlyInSourceCount.toLocaleString('pt-BR')} linha(s)`
+    );
+    lines.push(
+      `- **\`B EXCEPT ALL A\` (somente/alteradas no destino):** ${batchDiff.onlyInTargetCount.toLocaleString('pt-BR')} linha(s)`
+    );
+    if (batchDiff.keyDiff) {
+      const kd = batchDiff.keyDiff;
+      lines.push(
+        `- **Diff por Chave (\`${kd.keyColumns.join(', ')}\`):** +${kd.insertedCount.toLocaleString('pt-BR')} inserida(s) · -${kd.removedCount.toLocaleString('pt-BR')} removida(s) · ~${kd.modifiedCount.toLocaleString('pt-BR')} modificada(s) · =${kd.unchangedCount.toLocaleString('pt-BR')} inalterada(s)`
+      );
+      if (kd.columnChangeStats.length > 0) {
+        lines.push('');
+        lines.push('### Colunas com Mais Alterações');
+        lines.push('| Coluna | Linhas Alteradas | % das Correspondências |');
+        lines.push('|---|---:|---:|');
+        for (const stat of kd.columnChangeStats) {
+          lines.push(
+            `| \`${stat.columnName}\` | ${stat.changedRowCount.toLocaleString('pt-BR')} | ${formatPct(stat.changedRatio)} |`
+          );
+        }
+      }
+      if (!redact && kd.modifiedSamples.length > 0) {
+        lines.push('');
+        lines.push('### Amostra de Registros Modificados (Antes → Depois)');
+        lines.push('```json');
+        lines.push(JSON.stringify(kd.modifiedSamples.slice(0, 5), null, 2));
+        lines.push('```');
+      }
+    }
+    lines.push('');
+  }
+
+  if (reconciliation) {
+    lines.push('## 7. Reconciliação de Camadas');
+    lines.push('');
+    lines.push(`- **Status Geral:** **${reconciliation.overallStatus.toUpperCase()}**`);
+    lines.push(
+      `- **Estágios:** ${reconciliation.stages.map((s) => `${s.stageName} (\`${s.tableName}\`: ${s.rowCount.toLocaleString('pt-BR')} linhas)`).join(' → ')}`
+    );
+    lines.push('');
+    for (const tr of reconciliation.transitions) {
+      lines.push(`### ${tr.fromStage} → ${tr.toStage}`);
+      lines.push(
+        `- **Delta de Volume:** ${tr.rowDelta >= 0 ? '+' : ''}${tr.rowDelta.toLocaleString('pt-BR')} linhas (${tr.rowDeltaPct}%) — **${tr.rowStatus.toUpperCase()}**`
+      );
+      if (tr.metricDeltas.length > 0) {
+        lines.push('');
+        lines.push('| Métrica | Origem | Destino | Delta (Δ) | Delta (%) | Status |');
+        lines.push('|---|---:|---:|---:|---:|---|');
+        for (const md of tr.metricDeltas) {
+          lines.push(
+            `| ${md.label} | ${md.sourceValue ?? '—'} | ${md.targetValue ?? '—'} | ${md.deltaAbs !== null ? (md.deltaAbs >= 0 ? `+${md.deltaAbs}` : md.deltaAbs) : '—'} | ${md.deltaPct !== null ? `${md.deltaPct}%` : '—'} | **${md.status.toUpperCase()}** |`
+          );
+        }
+      }
+      lines.push('');
+    }
+  }
+
   return lines.join('\n');
 }
 
@@ -194,7 +299,16 @@ export function exportAuditReportToMarkdown(input: AuditReportExportInput): stri
  * Exporta o relatório estruturado em JSON aplicando redação estrita quando `redactRowSamples = true`.
  */
 export function exportAuditReportToJson(input: AuditReportExportInput): string {
-  const { tableReport, dqSummary, joinAnalysis, sqlLint, options } = input;
+  const {
+    tableReport,
+    dqSummary,
+    joinAnalysis,
+    sqlLint,
+    schemaDrift,
+    batchDiff,
+    reconciliation,
+    options,
+  } = input;
   const redact = options.redactRowSamples;
 
   const sanitizedTableReport = tableReport
@@ -249,15 +363,34 @@ export function exportAuditReportToJson(input: AuditReportExportInput): string {
       }
     : undefined;
 
+  const sanitizedBatchDiff = batchDiff
+    ? {
+        ...batchDiff,
+        onlyInSourceSamples: redact ? [] : batchDiff.onlyInSourceSamples,
+        onlyInTargetSamples: redact ? [] : batchDiff.onlyInTargetSamples,
+        keyDiff: batchDiff.keyDiff
+          ? {
+              ...batchDiff.keyDiff,
+              insertedSamples: redact ? [] : batchDiff.keyDiff.insertedSamples,
+              removedSamples: redact ? [] : batchDiff.keyDiff.removedSamples,
+              modifiedSamples: redact ? [] : batchDiff.keyDiff.modifiedSamples,
+            }
+          : undefined,
+      }
+    : undefined;
+
   return JSON.stringify(
     {
-      generator: 'DataAudit v0.1',
+      generator: 'DataAudit v0.2',
       generatedAt: new Date().toISOString(),
       privacyMode: redact ? 'metadata_only_redacted' : 'full_with_samples',
       tableReport: sanitizedTableReport,
       dqSummary: sanitizedDqSummary,
       joinAnalysis: sanitizedJoin,
       sqlLint,
+      schemaDrift,
+      batchDiff: sanitizedBatchDiff,
+      reconciliation,
     },
     null,
     2

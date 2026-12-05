@@ -158,7 +158,7 @@ export function SettingsWorkspace() {
             </span>
             <span className="inline-flex items-center gap-1">
               <Kbd>Alt</Kbd>
-              <Kbd>1..6</Kbd> Telas
+              <Kbd>1..7</Kbd> Telas
             </span>
           </div>
         </div>
