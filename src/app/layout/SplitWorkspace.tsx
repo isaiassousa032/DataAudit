@@ -21,8 +21,8 @@ export function ResizeHandle({
     <PanelResizeHandle
       className={
         isHorizontal
-          ? 'w-1 bg-border-subtle hover:bg-info/60 data-[resize-handle-active]:bg-info/80 transition-colors cursor-col-resize'
-          : 'h-1 bg-border-subtle hover:bg-info/60 data-[resize-handle-active]:bg-info/80 transition-colors cursor-row-resize'
+          ? 'w-1 bg-border-subtle hover:bg-border-strong data-[resize-handle-active]:bg-ink-muted transition-colors cursor-col-resize'
+          : 'h-1 bg-border-subtle hover:bg-border-strong data-[resize-handle-active]:bg-ink-muted transition-colors cursor-row-resize'
       }
     />
   );

@@ -54,9 +54,10 @@ export function GrainDiscoveryTab({ report }: { report: TableAuditReport }) {
           </Badge>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
           <div className="rounded-lg border border-border-subtle bg-canvas p-3 space-y-2">
-            <div className="text-xs font-semibold text-ok">
+            <div className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-ok" />
               Chaves Primárias Confirmadas ({confirmedKeys.length})
             </div>
             {confirmedKeys.length === 0 ? (
@@ -69,7 +70,7 @@ export function GrainDiscoveryTab({ report }: { report: TableAuditReport }) {
                 {confirmedKeys.map((k) => (
                   <div
                     key={k.columns.join('+')}
-                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-surface border border-ok/30"
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-surface border border-border-subtle"
                   >
                     <div className="flex items-center gap-2 font-mono text-xs text-ink-primary">
                       <Badge tone="green">{k.kind === 'single' ? 'PK SIMPLES' : 'PK COMPOSTA'}</Badge>
@@ -77,7 +78,7 @@ export function GrainDiscoveryTab({ report }: { report: TableAuditReport }) {
                     </div>
                     <Button
                       size="sm"
-                      variant="ghost"
+                      variant="secondary"
                       onClick={() => void runManualTest(k.columns)}
                     >
                       Validar
@@ -89,7 +90,8 @@ export function GrainDiscoveryTab({ report }: { report: TableAuditReport }) {
           </div>
 
           <div className="rounded-lg border border-border-subtle bg-canvas p-3 space-y-2">
-            <div className="text-xs font-semibold text-warn">
+            <div className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-warn" />
               Quase-PKs / Chaves com Duplicatas ({nearMissKeys.length})
             </div>
             {nearMissKeys.length === 0 ? (
@@ -101,7 +103,7 @@ export function GrainDiscoveryTab({ report }: { report: TableAuditReport }) {
                 {nearMissKeys.map((k) => (
                   <div
                     key={k.columns.join('+')}
-                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-surface border border-warn/30"
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-surface border border-border-subtle"
                   >
                     <div className="min-w-0">
                       <div className="font-mono text-xs text-ink-primary truncate">
@@ -160,8 +162,8 @@ export function GrainDiscoveryTab({ report }: { report: TableAuditReport }) {
                 onClick={() => toggleColumn(col.columnName)}
                 className={`px-2.5 py-1 rounded-md border font-mono text-xs transition-colors cursor-pointer ${
                   active
-                    ? 'bg-info/15 border-info text-info font-semibold'
-                    : 'bg-canvas border-border-strong text-ink-secondary hover:text-ink-primary'
+                    ? 'bg-btn-primary border-transparent text-btn-primary-ink font-semibold'
+                    : 'bg-elevated border-border-subtle text-ink-secondary hover:text-ink-primary'
                 }`}
               >
                 {col.columnName}
@@ -172,18 +174,12 @@ export function GrainDiscoveryTab({ report }: { report: TableAuditReport }) {
 
         {manualResult && (
           <div className="space-y-3 pt-3 border-t border-border-subtle">
-            <div
-              className={`p-3 rounded-lg border text-xs flex flex-wrap items-center justify-between gap-2 ${
-                manualResult.passed
-                  ? 'bg-ok/10 border-ok/35 text-ok'
-                  : 'bg-danger/10 border-danger/35 text-danger'
-              }`}
-            >
+            <div className="p-3 rounded-lg border border-border-subtle bg-elevated text-xs flex flex-wrap items-center justify-between gap-2 text-ink-primary">
               <div className="flex items-center gap-2 font-medium">
                 {manualResult.passed ? (
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-ok shrink-0" />
                 ) : (
-                  <XCircle className="w-4 h-4 shrink-0" />
+                  <XCircle className="w-4 h-4 text-danger shrink-0" />
                 )}
                 <span>{manualResult.summaryMessage}</span>
               </div>

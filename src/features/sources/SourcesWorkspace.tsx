@@ -41,22 +41,24 @@ interface PendingImportDraft {
   duckdbReadOnly: boolean;
 }
 
-const FORMAT_BADGE_TONE: Record<SupportedSourceFormat, 'cyan' | 'green' | 'amber' | 'violet' | 'neutral'> = {
-  parquet: 'cyan',
-  csv: 'green',
-  json: 'amber',
-  xlsx: 'violet',
+const FORMAT_BADGE_TONE: Record<SupportedSourceFormat, 'neutral'> = {
+  parquet: 'neutral',
+  csv: 'neutral',
+  json: 'neutral',
+  xlsx: 'neutral',
   duckdb: 'neutral',
 };
 
 export function SourcesWorkspace() {
   const {
     engineSnapshot,
+    tables,
     preferences,
     registerSource,
     removeSource,
     openTableInWorkbench,
     openTableInXRay,
+    openTableInDqContracts,
     loadQuickDemoTable,
   } = useAuditStore();
 
@@ -71,6 +73,15 @@ export function SourcesWorkspace() {
   const desktopBridge = getDesktopBridge();
   const isDesktop = desktopBridge !== null;
   const engineReady = engineSnapshot.status === 'ready';
+
+  const registeredTableNames = new Set<string>();
+  for (const src of engineSnapshot.sources) {
+    registeredTableNames.add(src.alias);
+    for (const attached of src.attachedTables ?? []) {
+      registeredTableNames.add(attached);
+    }
+  }
+  const sessionOnlyTables = tables.filter((t) => !registeredTableNames.has(t.tableName));
 
   const prepareImportFromDesktopPaths = async (filePaths: string[]) => {
     if (filePaths.length === 0) return;
@@ -416,7 +427,7 @@ export function SourcesWorkspace() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-lg font-semibold text-ink-primary flex items-center gap-2">
-            <HardDrive className="w-5 h-5 text-info" />
+            <HardDrive className="w-5 h-5 text-ink-secondary" />
             Fontes de Dados & Ingestão Local
           </h1>
           <p className="text-xs text-ink-secondary mt-1 max-w-2xl">
@@ -429,7 +440,7 @@ export function SourcesWorkspace() {
         <div className="flex items-center gap-2">
           <Button
             variant="secondary"
-            icon={<Sparkles className="w-3.5 h-3.5 text-warn" />}
+            icon={<Sparkles className="w-3.5 h-3.5 text-ink-secondary" />}
             onClick={() => void loadQuickDemoTable()}
             disabled={!engineReady || ingesting}
           >
@@ -447,9 +458,9 @@ export function SourcesWorkspace() {
       </div>
 
       {localError && (
-        <div className="p-3 rounded-lg bg-danger/10 border border-danger/35 text-xs text-danger flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <div className="flex-1">{localError}</div>
+        <div className="p-3 rounded-lg bg-elevated border border-border-subtle text-xs text-ink-primary flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
+          <div className="flex-1 text-danger">{localError}</div>
         </div>
       )}
 
@@ -470,10 +481,10 @@ export function SourcesWorkspace() {
         onClick={() => {
           if (engineReady && !ingesting) void handleNativePick();
         }}
-        className={`rounded-xl border-2 border-dashed p-8 text-center transition-colors cursor-pointer ${
+        className={`rounded-xl border border-dashed p-9 text-center transition-colors cursor-pointer ${
           isDragging
-            ? 'border-info bg-info/10'
-            : 'border-border-strong bg-surface/60 hover:border-info/60 hover:bg-surface'
+            ? 'border-ink-primary/60 bg-elevated/70'
+            : 'border-border-strong bg-surface/70 hover:border-ink-muted hover:bg-surface'
         }`}
       >
         <input
@@ -491,18 +502,20 @@ export function SourcesWorkspace() {
           }}
         />
 
-        <Upload className="w-8 h-8 mx-auto text-info mb-3" />
+        <div className="w-11 h-11 rounded-xl bg-elevated border border-border-subtle flex items-center justify-center mx-auto mb-3.5 text-ink-secondary shadow-[var(--da-shadow-card)]">
+          <Upload className="w-5 h-5" />
+        </div>
         <div className="text-sm font-medium text-ink-primary">
           {ingesting
             ? 'Registrando fonte no DuckDB...'
             : 'Arraste arquivos aqui ou clique para selecionar do computador'}
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
-          <Badge tone="cyan">.parquet</Badge>
-          <Badge tone="green">.csv / .tsv</Badge>
-          <Badge tone="amber">.json / .jsonl</Badge>
-          <Badge tone="violet">.xlsx (multi-abas offline)</Badge>
-          <Badge tone={isDesktop ? 'neutral' : 'red'}>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+          <Badge tone="neutral">.parquet</Badge>
+          <Badge tone="neutral">.csv / .tsv</Badge>
+          <Badge tone="neutral">.json / .jsonl</Badge>
+          <Badge tone="neutral">.xlsx (multi-abas offline)</Badge>
+          <Badge tone="neutral" className={isDesktop ? '' : 'text-ink-muted'}>
             .duckdb {isDesktop ? '(ATTACH READ_ONLY)' : '(somente Desktop)'}
           </Badge>
         </div>
@@ -510,7 +523,7 @@ export function SourcesWorkspace() {
 
       {/* Modal/Card de opções de ingestão (CSV / XLSX / DuckDB) */}
       {draft && (
-        <div className="rounded-xl border border-info/45 bg-surface p-4 space-y-4 shadow-lg">
+        <div className="rounded-xl border border-border-strong bg-surface p-4 space-y-4 studio-card">
           <div className="flex items-center justify-between gap-2 border-b border-border-subtle pb-3">
             <div className="flex items-center gap-2">
               {draft.format === 'xlsx' ? (
@@ -537,7 +550,7 @@ export function SourcesWorkspace() {
                 type="text"
                 value={draft.alias}
                 onChange={(e) => setDraft({ ...draft, alias: e.target.value })}
-                className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-ink-primary focus:outline-none focus:border-info"
+                className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-ink-primary focus:outline-none focus:border-border-strong"
               />
             </label>
 
@@ -548,7 +561,7 @@ export function SourcesWorkspace() {
                   <select
                     value={draft.selectedSheet ?? ''}
                     onChange={(e) => setDraft({ ...draft, selectedSheet: e.target.value })}
-                    className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-ink-primary focus:outline-none focus:border-info"
+                    className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-ink-primary focus:outline-none focus:border-border-strong"
                   >
                     {(draft.availableSheets ?? []).map((sheet) => (
                       <option key={sheet} value={sheet}>
@@ -568,7 +581,7 @@ export function SourcesWorkspace() {
                     onChange={(e) =>
                       setDraft({ ...draft, headerRow: Math.max(1, Number(e.target.value) || 1) })
                     }
-                    className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-ink-primary focus:outline-none focus:border-info"
+                    className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-ink-primary focus:outline-none focus:border-border-strong"
                   />
                 </label>
               </>
@@ -581,7 +594,7 @@ export function SourcesWorkspace() {
                   <select
                     value={draft.csvDelimiter}
                     onChange={(e) => setDraft({ ...draft, csvDelimiter: e.target.value })}
-                    className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-ink-primary focus:outline-none focus:border-info"
+                    className="w-full h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-ink-primary focus:outline-none focus:border-border-strong"
                   >
                     <option value="">Auto-detectar</option>
                     <option value=",">Vírgula (,)</option>
@@ -676,7 +689,7 @@ export function SourcesWorkspace() {
               value={globAlias}
               onChange={(e) => setGlobAlias(e.target.value)}
               placeholder="Alias opcional (ex.: vendas_2026)"
-              className="w-56 h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-info"
+              className="w-56 h-8 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
             />
             <Button
               variant="secondary"
@@ -693,15 +706,25 @@ export function SourcesWorkspace() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-            Fontes Registradas na Sessão ({engineSnapshot.sources.length})
+            Fontes de Arquivo Registradas ({engineSnapshot.sources.length})
           </h2>
         </div>
 
         {engineSnapshot.sources.length === 0 ? (
           <div className="rounded-xl border border-border-subtle bg-surface/40 p-6 text-center text-xs text-ink-muted">
-            Nenhuma fonte importada nesta sessão. Arraste um arquivo acima ou clique em{' '}
-            <strong className="text-ink-secondary">Tabela de Teste Rápido</strong> para experimentar
-            agora.
+            {sessionOnlyTables.length > 0 ? (
+              <>
+                Nenhum arquivo externo importado ainda — você já possui{' '}
+                <strong className="text-ink-primary">{sessionOnlyTables.length} tabela(s)</strong>{' '}
+                em memória listadas abaixo. Arraste um arquivo acima para adicionar fontes locais.
+              </>
+            ) : (
+              <>
+                Nenhuma fonte importada nesta sessão. Arraste um arquivo acima ou clique em{' '}
+                <strong className="text-ink-secondary">Tabela de Teste Rápido</strong> para
+                experimentar agora.
+              </>
+            )}
           </div>
         ) : (
           <div className="rounded-xl border border-border-subtle overflow-hidden bg-surface">
@@ -769,7 +792,7 @@ export function SourcesWorkspace() {
                             </Button>
                             <Button
                               size="sm"
-                              variant="ghost"
+                              variant="secondary"
                               icon={<Play className="w-3 h-3" />}
                               onClick={() => openTableInWorkbench(src.alias, 'preview')}
                               title="Abrir preview no SQL Workbench"
@@ -778,8 +801,8 @@ export function SourcesWorkspace() {
                             </Button>
                             <Button
                               size="sm"
-                              variant="ghost"
-                              icon={<Zap className="w-3 h-3 text-accent-violet" />}
+                              variant="secondary"
+                              icon={<Zap className="w-3 h-3 text-ink-secondary" />}
                               onClick={() => openTableInWorkbench(src.alias, 'summarize')}
                               title="Executar SUMMARIZE no SQL Workbench"
                             />
@@ -797,7 +820,7 @@ export function SourcesWorkspace() {
                               </Button>
                               <Button
                                 size="sm"
-                                variant="ghost"
+                                variant="secondary"
                                 icon={<Play className="w-3 h-3" />}
                                 onClick={() =>
                                   openTableInWorkbench(src.attachedTables![0], 'preview')
@@ -824,6 +847,74 @@ export function SourcesWorkspace() {
           </div>
         )}
       </div>
+
+      {/* Tabelas sintéticas / criadas via SQL ou Demo na sessão */}
+      {sessionOnlyTables.length > 0 && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+              Tabelas em Memória / SQL da Sessão ({sessionOnlyTables.length})
+            </h2>
+          </div>
+
+          <div className="rounded-xl border border-border-subtle overflow-hidden bg-surface studio-card">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-border-subtle bg-elevated/70 font-mono text-[11px] text-ink-secondary">
+                  <th className="py-2 px-3">Tabela SQL</th>
+                  <th className="py-2 px-3">Tipo</th>
+                  <th className="py-2 px-3 text-right">Linhas</th>
+                  <th className="py-2 px-3 text-right">Colunas</th>
+                  <th className="py-2 px-3 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-subtle/60 font-mono">
+                {sessionOnlyTables.map((tbl) => (
+                  <tr key={tbl.tableName} className="hover:bg-elevated/40">
+                    <td className="py-2.5 px-3 font-semibold text-ink-primary">{tbl.tableName}</td>
+                    <td className="py-2.5 px-3">
+                      <Badge tone="neutral">{tbl.relationType}</Badge>
+                    </td>
+                    <td className="py-2.5 px-3 text-right tabular-nums text-ink-primary">
+                      {tbl.rowCount.toLocaleString('pt-BR')}
+                    </td>
+                    <td className="py-2.5 px-3 text-right tabular-nums text-ink-secondary">
+                      {tbl.columns.length}
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          icon={<Activity className="w-3 h-3" />}
+                          onClick={() => void openTableInXRay(tbl.tableName)}
+                        >
+                          Raio-X
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          icon={<Play className="w-3 h-3" />}
+                          onClick={() => openTableInWorkbench(tbl.tableName, 'preview')}
+                        >
+                          SQL
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => openTableInDqContracts(tbl.tableName)}
+                        >
+                          Contratos DQ
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

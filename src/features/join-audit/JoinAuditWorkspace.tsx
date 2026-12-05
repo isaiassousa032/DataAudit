@@ -23,7 +23,7 @@ import { Badge, Button } from '@/shared/ui';
 const DEMO_JOIN_PRESETS = [
   {
     id: 'chasm',
-    label: 'Chasm Trap (orders × payments × shipments)',
+    label: 'Chasm Trap (3 tabelas)',
     sql: `SELECT
   o.order_id,
   SUM(o.order_total) AS inflated_revenue,
@@ -35,7 +35,7 @@ GROUP BY o.order_id;`,
   },
   {
     id: 'antipatterns',
-    label: '6 Anti-Patterns SQL (incl. NOT IN + NULL)',
+    label: '6 Anti-Patterns (NOT IN + NULL)',
     sql: `SELECT DISTINCT ON (o.status) *,
   SUM(o.order_total) / SUM(p.amount) AS rev_ratio,
   AVG(p.avg_ticket) AS mean_of_means
@@ -46,7 +46,7 @@ WHERE p.method = 'CARD'
   },
   {
     id: 'safe_cte',
-    label: 'CTE Pré-agregada Segura (Sem Fan-out)',
+    label: 'CTE Segura (Sem Fan-out)',
     sql: `WITH pay_agg AS (
   SELECT order_id, SUM(amount) AS paid_amount
   FROM demo_payments
@@ -200,7 +200,7 @@ export function JoinAuditWorkspace() {
             {running ? 'Auditando...' : 'Auditar Query (Ctrl+Enter)'}
           </Button>
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             icon={<TerminalSquare className="w-3.5 h-3.5" />}
             onClick={() => setJoinAuditSql(workbenchSql)}
@@ -213,7 +213,7 @@ export function JoinAuditWorkspace() {
         <Button
           variant="secondary"
           size="sm"
-          icon={<Sparkles className="w-3.5 h-3.5 text-warn" />}
+          icon={<Sparkles className="w-3.5 h-3.5 text-ink-secondary" />}
           onClick={() => void handleLoadDemoScenario()}
           disabled={creatingDemo}
         >
@@ -222,7 +222,7 @@ export function JoinAuditWorkspace() {
       </div>
 
       {hasDemoTables && (
-        <div className="px-3 py-1.5 border-b border-border-subtle bg-surface/50 flex items-center gap-1.5 overflow-x-auto shrink-0">
+        <div className="px-3 py-1.5 border-b border-border-subtle bg-surface/50 flex flex-wrap items-center gap-1.5 shrink-0">
           <span className="text-[10px] font-mono uppercase text-ink-muted shrink-0">Exemplos:</span>
           {DEMO_JOIN_PRESETS.map((preset) => (
             <button
@@ -232,7 +232,7 @@ export function JoinAuditWorkspace() {
                 setJoinAuditSql(preset.sql);
                 void runFullQueryAudit(preset.sql);
               }}
-              className="px-2 py-0.5 rounded border border-border-strong bg-elevated/70 hover:border-info text-[11px] font-mono text-ink-secondary hover:text-ink-primary whitespace-nowrap cursor-pointer"
+              className="px-2 py-0.5 rounded-md border border-border-subtle bg-elevated hover:border-border-strong text-[11px] font-mono text-ink-secondary hover:text-ink-primary whitespace-nowrap cursor-pointer transition-colors"
             >
               {preset.label}
             </button>
@@ -271,10 +271,10 @@ export function JoinAuditWorkspace() {
               key={id}
               type="button"
               onClick={() => setActiveRightTab(id)}
-              className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors border ${
                 activeRightTab === id
-                  ? 'bg-elevated text-ink-primary border border-border-strong'
-                  : 'text-ink-muted hover:text-ink-secondary'
+                  ? 'bg-elevated text-ink-primary border-border-subtle shadow-[var(--da-shadow-card)]'
+                  : 'border-transparent text-ink-muted hover:text-ink-primary hover:bg-elevated/50'
               }`}
             >
               {label}
@@ -285,7 +285,7 @@ export function JoinAuditWorkspace() {
         <div className="flex items-center gap-1.5">
           <Button
             size="sm"
-            variant="ghost"
+            variant="secondary"
             onClick={() => openInvestigationSql(joinAuditSql)}
             disabled={!joinAuditSql.trim()}
           >
@@ -305,9 +305,11 @@ export function JoinAuditWorkspace() {
 
       <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-5">
         {errorMessage && (
-          <div className="p-3 rounded-lg border border-danger/40 bg-danger/10 text-xs text-danger flex items-start gap-2">
-            <AlertOctagon className="w-4 h-4 shrink-0 mt-0.5" />
-            <div className="font-mono whitespace-pre-wrap break-words">{errorMessage}</div>
+          <div className="p-3 rounded-lg border border-border-subtle bg-elevated text-xs text-ink-primary flex items-start gap-2">
+            <AlertOctagon className="w-4 h-4 text-danger shrink-0 mt-0.5" />
+            <div className="font-mono whitespace-pre-wrap break-words text-danger">
+              {errorMessage}
+            </div>
           </div>
         )}
 
@@ -321,17 +323,20 @@ export function JoinAuditWorkspace() {
               Cole qualquer query SQL à esquerda e clique em <strong>Auditar Query</strong> para
               rastrear explosão de linhas (<em>Fan-out</em> / <em>Chasm Trap</em>) passo a passo e
               flagrar 6 armadilhas clássicas de produção (incluindo checagem runtime de{' '}
-              <code className="font-mono text-info">NOT IN</code> com <code className="font-mono">NULL</code>).
+              <code className="font-mono px-1 py-0.5 rounded bg-elevated text-ink-primary">NOT IN</code>{' '}
+              com{' '}
+              <code className="font-mono px-1 py-0.5 rounded bg-elevated text-ink-primary">NULL</code>
+              ).
             </p>
           </div>
         )}
 
         {/* Seção 1: Linter de Anti-Patterns SQL */}
         {lintReport && (activeRightTab === 'both' || activeRightTab === 'linter') && (
-          <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
+          <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3 studio-card">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
-                <ShieldAlert className="w-4 h-4 text-warn" />
+                <ShieldAlert className="w-4 h-4 text-ink-secondary" />
                 Linter de Anti-Patterns SQL
               </div>
               <div className="flex items-center gap-1.5">
@@ -339,7 +344,7 @@ export function JoinAuditWorkspace() {
                   {lintReport.findings.length} achado(s)
                 </Badge>
                 {lintReport.runtimeChecksExecuted > 0 && (
-                  <Badge tone="cyan">
+                  <Badge tone="neutral">
                     {lintReport.runtimeChecksExecuted} check(s) runtime DuckDB
                   </Badge>
                 )}
@@ -347,8 +352,8 @@ export function JoinAuditWorkspace() {
             </div>
 
             {lintReport.findings.length === 0 ? (
-              <div className="p-3 rounded-lg bg-ok/10 border border-ok/35 text-xs text-ok flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <div className="p-3 rounded-lg bg-elevated border border-border-subtle text-xs text-ink-primary flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-ok shrink-0" />
                 <span>Nenhum dos 6 anti-patterns clássicos detectado nesta consulta!</span>
               </div>
             ) : (
@@ -356,11 +361,7 @@ export function JoinAuditWorkspace() {
                 {lintReport.findings.map((f) => (
                   <div
                     key={f.id}
-                    className={`rounded-lg border p-3 space-y-1.5 text-xs ${
-                      f.severity === 'fail'
-                        ? 'border-danger/40 bg-danger/10'
-                        : 'border-warn/35 bg-warn/10'
-                    }`}
+                    className="rounded-lg border border-border-subtle bg-canvas p-3 space-y-2 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 font-semibold text-ink-primary">
@@ -380,19 +381,20 @@ export function JoinAuditWorkspace() {
                     <p className="text-ink-secondary leading-relaxed">{f.explanation}</p>
 
                     {f.runtimeEvidence && (
-                      <div className="px-2.5 py-1.5 rounded bg-inset border border-danger/35 font-mono text-[11px] text-danger">
-                        {f.runtimeEvidence}
+                      <div className="px-2.5 py-1.5 rounded bg-elevated border border-border-subtle font-mono text-[11px] text-ink-primary flex items-start gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-danger shrink-0 mt-1.5" />
+                        <span>{f.runtimeEvidence}</span>
                       </div>
                     )}
 
                     {f.snippet && (
-                      <pre className="px-2.5 py-1.5 rounded bg-inset border border-border-subtle font-mono text-[11px] text-info overflow-x-auto">
+                      <pre className="px-2.5 py-1.5 rounded bg-inset border border-border-subtle font-mono text-[11px] text-ink-primary overflow-x-auto">
                         {f.snippet}
                       </pre>
                     )}
 
-                    <div className="text-[11px] text-ink-primary pt-0.5">
-                      <span className="text-ok font-semibold">Correção recomendada: </span>
+                    <div className="text-[11px] text-ink-secondary pt-0.5">
+                      <span className="text-ink-primary font-semibold">Correção recomendada: </span>
                       {f.suggestedFix}
                     </div>
                   </div>
@@ -404,10 +406,10 @@ export function JoinAuditWorkspace() {
 
         {/* Seção 2: Visualizador de Explosão de JOINs */}
         {joinReport && (activeRightTab === 'both' || activeRightTab === 'joins') && (
-          <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-4">
+          <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-4 studio-card">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
-                <GitMerge className="w-4 h-4 text-info" />
+                <GitMerge className="w-4 h-4 text-ink-secondary" />
                 Visualizador de Explosão de Linhas (JOIN Cascade)
               </div>
               <div className="flex items-center gap-1.5 font-mono">
@@ -427,10 +429,10 @@ export function JoinAuditWorkspace() {
             </div>
 
             {joinReport.warnings.length > 0 && (
-              <div className="p-3 rounded-lg bg-danger/10 border border-danger/35 space-y-1 text-xs text-danger">
+              <div className="p-3 rounded-lg bg-elevated border border-border-subtle space-y-1.5 text-xs text-ink-primary">
                 {joinReport.warnings.map((w, idx) => (
                   <div key={idx} className="flex items-start gap-2">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                    <AlertTriangle className="w-3.5 h-3.5 text-danger shrink-0 mt-0.5" />
                     <span>{w}</span>
                   </div>
                 ))}
@@ -442,11 +444,11 @@ export function JoinAuditWorkspace() {
                 const barPct = Math.max(4, Math.round((step.rowCountAfter / maxStepRows) * 100));
                 const barTone =
                   step.severity === 'critical'
-                    ? 'bg-danger/80'
+                    ? 'bg-danger/75'
                     : step.severity === 'warning'
-                      ? 'bg-warn/80'
+                      ? 'bg-warn/75'
                       : step.severity === 'info'
-                        ? 'bg-info/70'
+                        ? 'bg-accent/70'
                         : 'bg-ok/70';
 
                 return (
@@ -466,7 +468,7 @@ export function JoinAuditWorkspace() {
                                 : step.severity === 'warning'
                                   ? 'amber'
                                   : step.joinType === 'BASE'
-                                    ? 'cyan'
+                                    ? 'neutral'
                                     : 'green'
                             }
                           >
@@ -507,15 +509,15 @@ export function JoinAuditWorkspace() {
                       )}
 
                       {step.duplicateSamples && step.duplicateSamples.length > 0 && (
-                        <div className="pt-1.5 border-t border-border-subtle/60 space-y-1">
-                          <div className="text-[10px] font-mono uppercase text-warn">
+                        <div className="pt-1.5 border-t border-border-subtle/60 space-y-1.5">
+                          <div className="text-[10px] font-mono uppercase text-ink-muted">
                             Chaves duplicadas na tabela da direita (causa do Fan-out):
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {step.duplicateSamples.map((dup, dIdx) => (
                               <span
                                 key={dIdx}
-                                className="px-2 py-0.5 rounded bg-inset border border-warn/35 font-mono text-[11px] text-ink-primary"
+                                className="px-2 py-0.5 rounded bg-elevated border border-border-subtle font-mono text-[11px] text-ink-primary"
                               >
                                 {dup.keyColumns
                                   .map((k) => `${k}=${formatCellDisplay(dup.keyValues[k])}`)

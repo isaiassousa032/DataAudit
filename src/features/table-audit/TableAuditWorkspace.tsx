@@ -124,7 +124,7 @@ export function TableAuditWorkspace() {
       {/* Header do Raio-X */}
       <div className="px-4 py-2.5 border-b border-border-subtle bg-surface flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex flex-wrap items-center gap-2.5">
-          <Activity className="w-4 h-4 text-info shrink-0" />
+          <Activity className="w-4 h-4 text-ink-secondary shrink-0" />
           <span className="text-xs font-semibold text-ink-secondary">Tabela:</span>
           <select
             value={activeTable ?? ''}
@@ -135,7 +135,7 @@ export function TableAuditWorkspace() {
                 void runAuditForTable(next);
               }
             }}
-            className="h-7 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-info"
+            className="h-7 px-2.5 rounded-md bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong"
           >
             {tables.map((t) => (
               <option key={t.tableName} value={t.tableName}>
@@ -207,17 +207,17 @@ export function TableAuditWorkspace() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap border ${
                 isActive
-                  ? 'bg-elevated text-ink-primary border border-border-strong'
-                  : 'text-ink-muted hover:text-ink-secondary hover:bg-elevated/40 border border-transparent'
+                  ? 'bg-elevated text-ink-primary border-border-subtle shadow-[var(--da-shadow-card)]'
+                  : 'text-ink-muted hover:text-ink-primary hover:bg-elevated/50 border-transparent'
               }`}
             >
               <span>{tab.label}</span>
               {tab.count !== undefined && (
-                <Badge tone={tab.tone ?? 'neutral'} className="px-1.5 py-0 text-[10px]">
+                <span className="px-1.5 py-0.5 rounded bg-canvas border border-border-subtle text-[10px] font-mono text-ink-secondary tabular-nums leading-none">
                   {tab.count}
-                </Badge>
+                </span>
               )}
             </button>
           );
@@ -239,47 +239,54 @@ export function TableAuditWorkspace() {
           <div className="h-full overflow-y-auto p-5 max-w-6xl mx-auto space-y-5">
             {/* Cards KPI */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 font-mono tabular-nums">
-              <div className="p-3 rounded-xl bg-surface border border-border-subtle">
-                <div className="text-[10px] text-ink-muted">Linhas</div>
-                <div className="text-base font-semibold text-ink-primary mt-0.5">
+              <div className="p-3 rounded-xl bg-surface border border-border-subtle flex flex-col justify-between studio-card">
+                <div className="text-[10px] text-ink-muted whitespace-nowrap truncate">Linhas</div>
+                <div className="text-base font-semibold text-ink-primary mt-1">
                   {report.profiling.rowCount.toLocaleString('pt-BR')}
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-surface border border-border-subtle">
-                <div className="text-[10px] text-ink-muted">Colunas</div>
-                <div className="text-base font-semibold text-ink-primary mt-0.5">
+              <div className="p-3 rounded-xl bg-surface border border-border-subtle flex flex-col justify-between studio-card">
+                <div className="text-[10px] text-ink-muted whitespace-nowrap truncate">Colunas</div>
+                <div className="text-base font-semibold text-ink-primary mt-1">
                   {report.profiling.columnCount}
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-surface border border-border-subtle">
-                <div className="text-[10px] text-ink-muted flex items-center gap-1">
-                  <BarChart3 className="w-3 h-3 text-info" /> Degeneradas / Outliers
+              <div
+                className="p-3 rounded-xl bg-surface border border-border-subtle flex flex-col justify-between studio-card"
+                title="Colunas Degeneradas / Outliers"
+              >
+                <div className="text-[10px] text-ink-muted flex items-center gap-1 whitespace-nowrap truncate">
+                  <BarChart3 className="w-3 h-3 text-ink-muted shrink-0" />
+                  <span className="truncate">Degen. / Outliers</span>
                 </div>
-                <div className="text-base font-semibold text-ink-primary mt-0.5">
+                <div className="text-base font-semibold text-ink-primary mt-1">
                   {report.degenerateColumns.length} / {report.outliers.length}
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-surface border border-border-subtle">
-                <div className="text-[10px] text-ink-muted flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-warn" /> Higiene Strings
+              <div className="p-3 rounded-xl bg-surface border border-border-subtle flex flex-col justify-between studio-card">
+                <div className="text-[10px] text-ink-muted flex items-center gap-1 whitespace-nowrap truncate">
+                  <Sparkles className="w-3 h-3 text-ink-muted shrink-0" />
+                  <span className="truncate">Higiene Strings</span>
                 </div>
-                <div className="text-base font-semibold text-ink-primary mt-0.5">
+                <div className="text-base font-semibold text-ink-primary mt-1">
                   {report.stringHygiene.length}
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-surface border border-border-subtle">
-                <div className="text-[10px] text-ink-muted flex items-center gap-1">
-                  <KeyRound className="w-3 h-3 text-ok" /> PKs Confirmadas
+              <div className="p-3 rounded-xl bg-surface border border-border-subtle flex flex-col justify-between studio-card">
+                <div className="text-[10px] text-ink-muted flex items-center gap-1 whitespace-nowrap truncate">
+                  <KeyRound className="w-3 h-3 text-ink-muted shrink-0" />
+                  <span className="truncate">PKs Confirmadas</span>
                 </div>
-                <div className="text-base font-semibold text-ink-primary mt-0.5">
+                <div className="text-base font-semibold text-ink-primary mt-1">
                   {report.grainDiscovery.confirmedKeys.length}
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-surface border border-border-subtle">
-                <div className="text-[10px] text-ink-muted flex items-center gap-1">
-                  <ShieldAlert className="w-3 h-3 text-danger" /> Colunas PII
+              <div className="p-3 rounded-xl bg-surface border border-border-subtle flex flex-col justify-between studio-card">
+                <div className="text-[10px] text-ink-muted flex items-center gap-1 whitespace-nowrap truncate">
+                  <ShieldAlert className="w-3 h-3 text-ink-muted shrink-0" />
+                  <span className="truncate">Colunas PII</span>
                 </div>
-                <div className="text-base font-semibold text-ink-primary mt-0.5">
+                <div className="text-base font-semibold text-ink-primary mt-1">
                   {report.piiScan.findings.length}
                 </div>
               </div>
@@ -292,13 +299,19 @@ export function TableAuditWorkspace() {
               </h2>
 
               {report.highlights.length === 0 ? (
-                <div className="rounded-xl border border-ok/35 bg-ok/10 p-6 flex items-center gap-3 text-xs text-ok">
-                  <CheckCircle2 className="w-5 h-5 shrink-0" />
+                <div className="rounded-xl border border-border-subtle bg-surface p-5 flex items-center gap-3 text-xs studio-card">
+                  <CheckCircle2 className="w-5 h-5 text-ok shrink-0" />
                   <div>
-                    <div className="font-semibold text-sm">Tabela Limpa — Nenhum Problema Detectado</div>
+                    <div className="font-semibold text-sm text-ink-primary">
+                      Tabela Limpa — Nenhum Problema Detectado
+                    </div>
                     <p className="text-ink-secondary mt-0.5">
                       Sem colunas degeneradas, outliers extremos, sujeira de strings, ausência de PK
-                      ou vazamento PII em <code className="font-mono">{report.tableName}</code>.
+                      ou vazamento PII em{' '}
+                      <code className="font-mono px-1.5 py-0.5 rounded bg-elevated text-ink-primary">
+                        {report.tableName}
+                      </code>
+                      .
                     </p>
                   </div>
                 </div>
@@ -337,7 +350,7 @@ export function TableAuditWorkspace() {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="secondary"
                           onClick={() => jumpToCategory(h.category)}
                         >
                           Ver detalhes

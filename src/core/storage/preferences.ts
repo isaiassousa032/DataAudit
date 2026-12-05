@@ -8,6 +8,10 @@ export const PrivacyModeSchema = z.enum([
 
 export type AuditPrivacyMode = z.infer<typeof PrivacyModeSchema>;
 
+export const UiThemeSchema = z.enum(['dark', 'light']);
+
+export type UiTheme = z.infer<typeof UiThemeSchema>;
+
 export const UserPreferencesSchema = z.object({
   queryTimeoutMs: z.number().int().min(3000).max(300000).default(30000),
   maxPreviewRows: z.number().int().min(100).max(50000).default(1000),
@@ -17,6 +21,8 @@ export const UserPreferencesSchema = z.object({
   privacyMode: PrivacyModeSchema.default('offline_only'),
   redactSamplesInExports: z.boolean().default(true),
   csvAllVarcharByDefault: z.boolean().default(false),
+  theme: UiThemeSchema.default('dark'),
+  sidebarCollapsed: z.boolean().default(false),
 });
 
 export type UserPreferences = z.infer<typeof UserPreferencesSchema>;

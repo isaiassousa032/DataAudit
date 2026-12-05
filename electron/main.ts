@@ -202,7 +202,7 @@ function createWindow(): void {
     height: 900,
     minWidth: 1024,
     minHeight: 680,
-    backgroundColor: '#0D0E14',
+    backgroundColor: '#0A0C10',
     title: 'DataAudit — Auditoria Local-First de Dados',
     icon: iconPath,
     autoHideMenuBar: true,

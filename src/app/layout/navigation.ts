@@ -1,0 +1,72 @@
+import type { ActiveWorkspaceView } from '@/app/store/useAuditStore';
+
+export interface WorkspaceNavMeta {
+  id: ActiveWorkspaceView;
+  label: string;
+  shortLabel: string;
+  description: string;
+  shortcut: string;
+  altDigit: string;
+  group: 'workspace' | 'system';
+}
+
+export const WORKSPACE_NAV_ITEMS: WorkspaceNavMeta[] = [
+  {
+    id: 'sources',
+    label: 'Fontes & Ingestão',
+    shortLabel: 'Fontes',
+    description: 'Importe .parquet, .csv, .json, .xlsx ou anexe bancos .duckdb locais',
+    shortcut: 'Alt+1',
+    altDigit: '1',
+    group: 'workspace',
+  },
+  {
+    id: 'xray',
+    label: 'Raio-X da Tabela',
+    shortLabel: 'Raio-X',
+    description: 'Profiling, outliers, higiene de strings, descoberta de grão e PII/LGPD',
+    shortcut: 'Alt+2',
+    altDigit: '2',
+    group: 'workspace',
+  },
+  {
+    id: 'workbench',
+    label: 'SQL Workbench',
+    shortLabel: 'Workbench',
+    description: 'Editor SQL Monaco local com autocomplete, grade virtual e histórico',
+    shortcut: 'Alt+3',
+    altDigit: '3',
+    group: 'workspace',
+  },
+  {
+    id: 'joins',
+    label: 'JOINs & SQL Linter',
+    shortLabel: 'JOINs & Linter',
+    description: 'Visualizador de Fan-out/Chasm Trap e linter de anti-patterns SQL',
+    shortcut: 'Alt+4',
+    altDigit: '4',
+    group: 'workspace',
+  },
+  {
+    id: 'dq',
+    label: 'Contratos DQ & dbt',
+    shortLabel: 'Contratos DQ',
+    description: 'Validações cross-column, exportação dbt schema.yml e relatório LGPD',
+    shortcut: 'Alt+5',
+    altDigit: '5',
+    group: 'workspace',
+  },
+  {
+    id: 'settings',
+    label: 'Motor & Privacidade',
+    shortLabel: 'Configurações',
+    description: 'Aparência, diagnóstico do DuckDB, memória/threads e política offline',
+    shortcut: 'Alt+6',
+    altDigit: '6',
+    group: 'system',
+  },
+];
+
+export function getWorkspaceNavMeta(id: ActiveWorkspaceView): WorkspaceNavMeta {
+  return WORKSPACE_NAV_ITEMS.find((item) => item.id === id) ?? WORKSPACE_NAV_ITEMS[0];
+}

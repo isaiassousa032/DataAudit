@@ -12,6 +12,7 @@ import {
 import {
   loadUserPreferences,
   saveUserPreferences,
+  type UiTheme,
   type UserPreferences,
 } from '@/core/storage';
 import type { TableAuditReport } from '@/core/types';
@@ -30,11 +31,17 @@ interface AuditAppState {
   bannerError: string | null;
   auditReportsByTable: Record<string, TableAuditReport>;
   auditLoadingTable: string | null;
+  commandPaletteOpen: boolean;
 
   setActiveView: (view: ActiveWorkspaceView) => void;
   setSelectedTableName: (tableName: string | null) => void;
   setWorkbenchSql: (sql: string) => void;
   setJoinAuditSql: (sql: string) => void;
+  setCommandPaletteOpen: (open: boolean) => void;
+  toggleCommandPalette: () => void;
+  setTheme: (theme: UiTheme) => Promise<void>;
+  toggleTheme: () => Promise<void>;
+  toggleSidebarCollapsed: () => Promise<void>;
   openSqlInJoinAudit: (sql: string) => void;
   openTableInDqContracts: (tableName: string) => void;
   openTableInWorkbench: (tableName: string, mode?: 'preview' | 'summarize') => void;
@@ -85,11 +92,26 @@ export const useAuditStore = create<AuditAppState>((set, get) => {
     bannerError: null,
     auditReportsByTable: {},
     auditLoadingTable: null,
+    commandPaletteOpen: false,
 
     setActiveView: (view) => set({ activeView: view }),
     setSelectedTableName: (tableName) => set({ selectedTableName: tableName }),
     setWorkbenchSql: (sql) => set({ workbenchSql: sql }),
     setJoinAuditSql: (sql) => set({ joinAuditSql: sql }),
+    setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
+    toggleCommandPalette: () =>
+      set((state) => ({ commandPaletteOpen: !state.commandPaletteOpen })),
+    setTheme: async (theme) => {
+      await get().updatePreferences({ theme });
+    },
+    toggleTheme: async () => {
+      const nextTheme: UiTheme = get().preferences.theme === 'dark' ? 'light' : 'dark';
+      await get().updatePreferences({ theme: nextTheme });
+    },
+    toggleSidebarCollapsed: async () => {
+      const nextCollapsed = !get().preferences.sidebarCollapsed;
+      await get().updatePreferences({ sidebarCollapsed: nextCollapsed });
+    },
     openSqlInJoinAudit: (sql) => set({ joinAuditSql: sql, activeView: 'joins' }),
     openTableInDqContracts: (tableName) =>
       set({ selectedTableName: tableName, activeView: 'dq' }),

@@ -129,7 +129,7 @@ export function PiiLgpdTab({ report }: { report: TableAuditReport }) {
             <div className="flex items-center gap-2">
               <Button
                 size="sm"
-                variant="ghost"
+                variant="secondary"
                 icon={copied ? <Check className="w-3 h-3 text-ok" /> : <Copy className="w-3 h-3" />}
                 onClick={() => void handleCopySql()}
               >
@@ -160,23 +160,17 @@ export function PiiLgpdTab({ report }: { report: TableAuditReport }) {
             onChange={(e) => setViewSql(e.target.value)}
             rows={Math.min(16, Math.max(6, viewSql.split('\n').length + 1))}
             spellCheck={false}
-            className="w-full p-3 rounded-lg bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-info leading-relaxed"
+            className="w-full p-3 rounded-lg bg-inset border border-border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-border-strong leading-relaxed"
           />
 
           {auditReport && (
             <div className="space-y-3 pt-2 border-t border-border-subtle">
-              <div
-                className={`p-3 rounded-lg border text-xs flex items-center justify-between gap-2 ${
-                  auditReport.passed
-                    ? 'bg-ok/10 border-ok/35 text-ok'
-                    : 'bg-danger/10 border-danger/35 text-danger'
-                }`}
-              >
+              <div className="p-3 rounded-lg border border-border-subtle bg-elevated text-xs flex flex-wrap items-center justify-between gap-2 text-ink-primary">
                 <div className="flex items-center gap-2 font-medium">
                   {auditReport.passed ? (
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-ok shrink-0" />
                   ) : (
-                    <XCircle className="w-4 h-4 shrink-0" />
+                    <XCircle className="w-4 h-4 text-danger shrink-0" />
                   )}
                   <span>
                     {auditReport.errorMessage ??

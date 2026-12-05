@@ -2,28 +2,39 @@ import type { ReactNode } from 'react';
 
 export type BadgeTone = 'neutral' | 'cyan' | 'violet' | 'green' | 'amber' | 'red';
 
-const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: 'bg-elevated/90 text-ink-secondary border-border-strong/70',
-  cyan: 'bg-info/10 text-info border-info/30',
-  violet: 'bg-accent-violet/15 text-accent-violet border-accent-violet/35',
-  green: 'bg-ok/10 text-ok border-ok/30',
-  amber: 'bg-warn/10 text-warn border-warn/30',
-  red: 'bg-danger/10 text-danger border-danger/35',
+const DOT_CLASSES: Record<Exclude<BadgeTone, 'neutral'>, string> = {
+  cyan: 'bg-info',
+  violet: 'bg-accent-violet',
+  green: 'bg-ok',
+  amber: 'bg-warn',
+  red: 'bg-danger',
 };
 
 export function Badge({
   tone = 'neutral',
+  dot,
   children,
   className = '',
 }: {
   tone?: BadgeTone;
+  dot?: boolean;
   children: ReactNode;
   className?: string;
 }) {
+  const showDot = dot ?? tone !== 'neutral';
+
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-mono leading-tight whitespace-nowrap ${TONE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-border-subtle bg-elevated text-[11px] font-mono font-medium leading-tight whitespace-nowrap ${
+        tone === 'neutral' ? 'text-ink-secondary' : 'text-ink-primary'
+      } ${className}`}
     >
+      {showDot && tone !== 'neutral' && (
+        <span
+          className={`w-1.5 h-1.5 rounded-full shrink-0 ${DOT_CLASSES[tone]}`}
+          aria-hidden="true"
+        />
+      )}
       {children}
     </span>
   );
