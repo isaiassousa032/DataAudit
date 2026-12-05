@@ -75,12 +75,21 @@ export const WORKSPACE_NAV_ITEMS: WorkspaceNavMeta[] = [
     group: 'workspace',
   },
   {
+    id: 'modeler',
+    label: 'Modelagem ER / Star',
+    shortLabel: 'Modelagem ER',
+    description: 'Diagrama ER/Star interativo, Linter dimensional (10 regras), DDL/DBML e FKs runtime',
+    shortcut: 'Alt+8',
+    altDigit: '8',
+    group: 'workspace',
+  },
+  {
     id: 'settings',
     label: 'Motor & Privacidade',
     shortLabel: 'Configurações',
     description: 'Aparência, diagnóstico do DuckDB, memória/threads e política offline',
-    shortcut: 'Alt+8',
-    altDigit: '8',
+    shortcut: 'Alt+9',
+    altDigit: '9',
     group: 'system',
   },
 ];

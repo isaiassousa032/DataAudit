@@ -9,6 +9,7 @@ import {
   GitMerge,
   HardDrive,
   Moon,
+  Network,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -39,6 +40,7 @@ const VIEW_ICONS: Record<ActiveWorkspaceView, ReactNode> = {
   dq: <FileCheck2 className="w-4 h-4 shrink-0" />,
   diff: <GitCompareArrows className="w-4 h-4 shrink-0" />,
   temporal: <CalendarClock className="w-4 h-4 shrink-0" />,
+  modeler: <Network className="w-4 h-4 shrink-0" />,
   settings: <Sliders className="w-4 h-4 shrink-0" />,
 };
 
@@ -168,7 +170,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               DataAudit
             </span>
             <Badge tone="neutral" className="hidden sm:inline-flex text-[10px] py-0">
-              v0.1.0
+              v0.2.0
             </Badge>
           </button>
 

@@ -22,6 +22,8 @@ files:
   - "!node_modules/zod/**"
   - "!node_modules/@tanstack/**"
   - "!node_modules/react-resizable-panels/**"
+  - "!node_modules/@xyflow/**"
+  - "!node_modules/@dagrejs/**"
   - package.json
 asar: true
 asarUnpack:

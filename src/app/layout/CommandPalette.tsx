@@ -8,6 +8,7 @@ import {
   GitMerge,
   HardDrive,
   Moon,
+  Network,
   PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
@@ -42,6 +43,7 @@ const VIEW_ICONS: Record<ActiveWorkspaceView, ReactNode> = {
   dq: <FileCheck2 className="w-4 h-4" />,
   diff: <GitCompareArrows className="w-4 h-4" />,
   temporal: <CalendarClock className="w-4 h-4" />,
+  modeler: <Network className="w-4 h-4" />,
   settings: <Sliders className="w-4 h-4" />,
 };
 

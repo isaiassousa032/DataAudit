@@ -6,6 +6,8 @@ import type {
   LayerReconciliationReport,
   Scd2AuditReport,
   SchemaDriftReport,
+  SchemaModelGraph,
+  SchemaModelLintReport,
   SqlLintReport,
   TableAuditReport,
   TemporalCompletenessReport,
@@ -21,6 +23,8 @@ export interface AuditReportExportInput {
   reconciliation?: LayerReconciliationReport;
   temporalReport?: TemporalCompletenessReport;
   scd2Report?: Scd2AuditReport;
+  schemaModel?: SchemaModelGraph;
+  schemaModelLint?: SchemaModelLintReport;
   options: AuditExportOptions;
 }
 
@@ -44,6 +48,8 @@ export function exportAuditReportToMarkdown(input: AuditReportExportInput): stri
     reconciliation,
     temporalReport,
     scd2Report,
+    schemaModel,
+    schemaModelLint,
     options,
   } = input;
   const redact = options.redactRowSamples;
@@ -61,7 +67,9 @@ export function exportAuditReportToMarkdown(input: AuditReportExportInput): stri
               ? `Relatório de Completude Temporal — \`${temporalReport.tableName}\``
               : scd2Report
                 ? `Relatório de Integridade SCD Tipo 2 — \`${scd2Report.tableName}\``
-                : 'Relatório de Auditoria DataAudit');
+                : schemaModelLint
+                  ? `Relatório de Modelagem ER / Star Schema — DataAudit`
+                  : 'Relatório de Auditoria DataAudit');
 
   const lines: string[] = [];
   lines.push(`# ${title}`);
@@ -346,6 +354,43 @@ export function exportAuditReportToMarkdown(input: AuditReportExportInput): stri
     lines.push('');
   }
 
+  if (schemaModelLint) {
+    lines.push('## 10. Auditoria de Modelagem ER / Star Schema');
+    lines.push('');
+    if (schemaModel) {
+      lines.push(
+        `- **Origem:** \`${schemaModel.sourceMode.toUpperCase()}\` · **Entidades:** ${schemaModel.tables.length} tabela(s) · **Relacionamentos:** ${schemaModel.relationships.length} FK(s)`
+      );
+    }
+    lines.push(
+      `- **Score de Modelagem:** **${schemaModelLint.score}/100** (${schemaModelLint.counts.fail} crítico(s) · ${schemaModelLint.counts.warn} alerta(s) · ${schemaModelLint.counts.info} informativo(s))`
+    );
+    lines.push('');
+    if (schemaModelLint.findings.length === 0) {
+      lines.push('- Nenhum anti-pattern estrutural detectado pelo Linter ER / Star Schema.');
+    } else {
+      lines.push('| Severidade | Regra | Diagnóstico | Tabelas | Recomendação |');
+      lines.push('|---|---|---|---|---|');
+      for (const f of schemaModelLint.findings) {
+        lines.push(
+          `| **${f.severity.toUpperCase()}** | \`${f.ruleId}\` | ${f.title} | ${f.affectedTables.map((t) => `\`${t}\``).join(', ')} | ${f.recommendation} |`
+        );
+      }
+    }
+    if (schemaModelLint.runtimeFkChecks && schemaModelLint.runtimeFkChecks.length > 0) {
+      lines.push('');
+      lines.push('### Validação Runtime de Integridade Referencial (DuckDB)');
+      lines.push('| Relacionamento | Status | Chaves Órfãs | FK Não-Nulas | Taxa Órfã |');
+      lines.push('|---|---|---:|---:|---:|');
+      for (const fk of schemaModelLint.runtimeFkChecks) {
+        lines.push(
+          `| \`${fk.fromTable}.${fk.fromColumn}\` → \`${fk.toTable}.${fk.toColumn}\` | **${fk.status.toUpperCase()}** | ${fk.orphanRowCount.toLocaleString('pt-BR')} | ${fk.totalNonNullFkRows.toLocaleString('pt-BR')} | ${formatPct(fk.orphanRatio)} |`
+        );
+      }
+    }
+    lines.push('');
+  }
+
   return lines.join('\n');
 }
 
@@ -363,6 +408,8 @@ export function exportAuditReportToJson(input: AuditReportExportInput): string {
     reconciliation,
     temporalReport,
     scd2Report,
+    schemaModel,
+    schemaModelLint,
     options,
   } = input;
   const redact = options.redactRowSamples;
@@ -456,6 +503,8 @@ export function exportAuditReportToJson(input: AuditReportExportInput): string {
       reconciliation,
       temporalReport,
       scd2Report: sanitizedScd2,
+      schemaModel,
+      schemaModelLint,
     },
     null,
     2
