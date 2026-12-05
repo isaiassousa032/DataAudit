@@ -66,12 +66,21 @@ export const WORKSPACE_NAV_ITEMS: WorkspaceNavMeta[] = [
     group: 'workspace',
   },
   {
+    id: 'temporal',
+    label: 'Temporal & SCD2',
+    shortLabel: 'Temporal & SCD2',
+    description: 'Completude temporal (buracos/volume/sentinela) e integridade SCD Tipo 2',
+    shortcut: 'Alt+7',
+    altDigit: '7',
+    group: 'workspace',
+  },
+  {
     id: 'settings',
     label: 'Motor & Privacidade',
     shortLabel: 'Configurações',
     description: 'Aparência, diagnóstico do DuckDB, memória/threads e política offline',
-    shortcut: 'Alt+7',
-    altDigit: '7',
+    shortcut: 'Alt+8',
+    altDigit: '8',
     group: 'system',
   },
 ];

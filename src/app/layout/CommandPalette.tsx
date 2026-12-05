@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Activity,
+  CalendarClock,
   CornerDownLeft,
   FileCheck2,
   GitCompareArrows,
@@ -40,6 +41,7 @@ const VIEW_ICONS: Record<ActiveWorkspaceView, ReactNode> = {
   joins: <GitMerge className="w-4 h-4" />,
   dq: <FileCheck2 className="w-4 h-4" />,
   diff: <GitCompareArrows className="w-4 h-4" />,
+  temporal: <CalendarClock className="w-4 h-4" />,
   settings: <Sliders className="w-4 h-4" />,
 };
 

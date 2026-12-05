@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import {
   Activity,
   AlertTriangle,
+  CalendarClock,
   ChevronRight,
   FileCheck2,
   GitCompareArrows,
@@ -37,6 +38,7 @@ const VIEW_ICONS: Record<ActiveWorkspaceView, ReactNode> = {
   joins: <GitMerge className="w-4 h-4 shrink-0" />,
   dq: <FileCheck2 className="w-4 h-4 shrink-0" />,
   diff: <GitCompareArrows className="w-4 h-4 shrink-0" />,
+  temporal: <CalendarClock className="w-4 h-4 shrink-0" />,
   settings: <Sliders className="w-4 h-4 shrink-0" />,
 };
 

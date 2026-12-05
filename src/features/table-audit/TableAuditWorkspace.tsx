@@ -4,6 +4,7 @@ import {
   AlertOctagon,
   AlertTriangle,
   BarChart3,
+  CalendarClock,
   CheckCircle2,
   Code2,
   KeyRound,
@@ -13,6 +14,7 @@ import {
   Table2,
 } from 'lucide-react';
 import { useAuditStore } from '@/app/store/useAuditStore';
+import { inferScd2ColumnsFromSchema, isTemporalColumnType } from '@/core/audit';
 import type { AuditExecutiveHighlight } from '@/core/types';
 import { Badge, Button } from '@/shared/ui';
 import { GrainDiscoveryTab } from './GrainDiscoveryTab';
@@ -32,12 +34,20 @@ export function TableAuditWorkspace() {
     runAuditForTable,
     openInvestigationSql,
     openTableInDqContracts,
+    openTableInTemporalScd2,
     setActiveView,
   } = useAuditStore();
 
   const [activeTab, setActiveTab] = useState<AuditTabId>('summary');
 
   const activeTable = selectedTableName ?? tables[0]?.tableName ?? null;
+  const activeTableSchema = tables.find((t) => t.tableName === activeTable);
+  const scdInference = activeTableSchema
+    ? inferScd2ColumnsFromSchema(activeTableSchema.columns)
+    : null;
+  const hasTemporalColumn = Boolean(
+    activeTableSchema?.columns.some((c) => isTemporalColumnType(c.type))
+  );
   const report = activeTable ? auditReportsByTable[activeTable] : undefined;
   const isRunning = activeTable !== null && auditLoadingTable === activeTable;
 
@@ -161,6 +171,23 @@ export function TableAuditWorkspace() {
               onClick={() => openTableInDqContracts(activeTable)}
             >
               Contratos DQ & Exportar
+            </Button>
+          )}
+
+          {activeTable && (hasTemporalColumn || scdInference?.looksLikeScd2) && (
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<CalendarClock className="w-3.5 h-3.5" />}
+              onClick={() =>
+                openTableInTemporalScd2(
+                  activeTable,
+                  scdInference?.looksLikeScd2 ? 'scd2' : 'temporal'
+                )
+              }
+              title="Auditar completude temporal (lacunas/volume) ou integridade SCD Tipo 2 nesta tabela"
+            >
+              {scdInference?.looksLikeScd2 ? 'Auditar SCD2' : 'Temporal & SCD2'}
             </Button>
           )}
 

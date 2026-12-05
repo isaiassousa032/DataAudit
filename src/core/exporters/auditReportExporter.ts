@@ -4,9 +4,11 @@ import type {
   DqContractExecutionSummary,
   JoinStepAnalysis,
   LayerReconciliationReport,
+  Scd2AuditReport,
   SchemaDriftReport,
   SqlLintReport,
   TableAuditReport,
+  TemporalCompletenessReport,
 } from '@/core/types';
 
 export interface AuditReportExportInput {
@@ -17,6 +19,8 @@ export interface AuditReportExportInput {
   schemaDrift?: SchemaDriftReport;
   batchDiff?: BatchDiffReport;
   reconciliation?: LayerReconciliationReport;
+  temporalReport?: TemporalCompletenessReport;
+  scd2Report?: Scd2AuditReport;
   options: AuditExportOptions;
 }
 
@@ -38,6 +42,8 @@ export function exportAuditReportToMarkdown(input: AuditReportExportInput): stri
     schemaDrift,
     batchDiff,
     reconciliation,
+    temporalReport,
+    scd2Report,
     options,
   } = input;
   const redact = options.redactRowSamples;
@@ -51,7 +57,11 @@ export function exportAuditReportToMarkdown(input: AuditReportExportInput): stri
           ? `Relatório de Schema Drift & Diff — \`${schemaDrift.sourceTable}\` → \`${schemaDrift.targetTable}\``
           : reconciliation
             ? `Relatório de Reconciliação de Camadas — DataAudit`
-            : 'Relatório de Auditoria DataAudit');
+            : temporalReport
+              ? `Relatório de Completude Temporal — \`${temporalReport.tableName}\``
+              : scd2Report
+                ? `Relatório de Integridade SCD Tipo 2 — \`${scd2Report.tableName}\``
+                : 'Relatório de Auditoria DataAudit');
 
   const lines: string[] = [];
   lines.push(`# ${title}`);
@@ -292,6 +302,50 @@ export function exportAuditReportToMarkdown(input: AuditReportExportInput): stri
     }
   }
 
+  if (temporalReport) {
+    lines.push('## 8. Auditoria de Completude Temporal');
+    lines.push('');
+    lines.push(
+      `- **Tabela / Coluna:** \`${temporalReport.tableName}\`.\`${temporalReport.dateColumn}\` (granularidade: \`${temporalReport.granularity}\`)`
+    );
+    lines.push(
+      `- **Status:** **${temporalReport.overallStatus.toUpperCase()}** · Cobertura: **${temporalReport.coveragePct}%** (${temporalReport.presentBucketCount}/${temporalReport.expectedBucketCount} períodos, ${temporalReport.missingBucketCount} buraco(s))`
+    );
+    lines.push(
+      `- **Anomalias de Data:** ${temporalReport.futureDateCount} futura(s) · ${temporalReport.sentinelTotalCount} sentinela(s) · ${temporalReport.nullDateCount} nula(s) · ${temporalReport.volumeAnomalies.length} anomalia(s) de volume`
+    );
+    if (temporalReport.gaps.length > 0) {
+      lines.push('');
+      lines.push('### Lacunas Temporais (Gaps)');
+      lines.push('| Início | Fim | Períodos Ausentes |');
+      lines.push('|---|---|---:|');
+      for (const g of temporalReport.gaps.slice(0, 20)) {
+        lines.push(`| \`${g.startBucket}\` | \`${g.endBucket}\` | ${g.missingBucketCount} |`);
+      }
+    }
+    lines.push('');
+  }
+
+  if (scd2Report) {
+    lines.push('## 9. Auditoria de Integridade SCD Tipo 2');
+    lines.push('');
+    lines.push(
+      `- **Tabela:** \`${scd2Report.tableName}\` · Chave: \`(${scd2Report.config.businessKeyColumns.join(', ')})\` · Vigência: \`${scd2Report.config.validFromColumn}\` → \`${scd2Report.config.validToColumn}\``
+    );
+    lines.push(
+      `- **Status:** **${scd2Report.overallStatus.toUpperCase()}** (${scd2Report.totalRows.toLocaleString('pt-BR')} versões · ${scd2Report.distinctEntityCount.toLocaleString('pt-BR')} entidades · ${scd2Report.activeRecordCount.toLocaleString('pt-BR')} ativas)`
+    );
+    lines.push('');
+    lines.push('| Checagem | Status | Violações | Entidades Afetadas | Detalhe |');
+    lines.push('|---|---|---:|---:|---|');
+    for (const c of scd2Report.checks) {
+      lines.push(
+        `| ${c.title} | **${c.severity.toUpperCase()}** | ${c.violationCount} | ${c.affectedEntityCount} | ${c.detail} |`
+      );
+    }
+    lines.push('');
+  }
+
   return lines.join('\n');
 }
 
@@ -307,6 +361,8 @@ export function exportAuditReportToJson(input: AuditReportExportInput): string {
     schemaDrift,
     batchDiff,
     reconciliation,
+    temporalReport,
+    scd2Report,
     options,
   } = input;
   const redact = options.redactRowSamples;
@@ -379,6 +435,13 @@ export function exportAuditReportToJson(input: AuditReportExportInput): string {
       }
     : undefined;
 
+  const sanitizedScd2 = scd2Report
+    ? {
+        ...scd2Report,
+        brokenEntitySamples: redact ? [] : scd2Report.brokenEntitySamples,
+      }
+    : undefined;
+
   return JSON.stringify(
     {
       generator: 'DataAudit v0.2',
@@ -391,6 +454,8 @@ export function exportAuditReportToJson(input: AuditReportExportInput): string {
       schemaDrift,
       batchDiff: sanitizedBatchDiff,
       reconciliation,
+      temporalReport,
+      scd2Report: sanitizedScd2,
     },
     null,
     2
