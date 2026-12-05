@@ -45,6 +45,12 @@ const bridge: ElectronDataAuditBridge = {
     ipcRenderer.invoke('connectors:testConnection', profileId),
   listRemoteTables: (profileId) => ipcRenderer.invoke('connectors:listRemoteTables', profileId),
   importRemoteTable: (request) => ipcRenderer.invoke('connectors:importRemoteTable', request),
+
+  getAiKeyStatus: () => ipcRenderer.invoke('ai:getKeyStatus'),
+  saveAiProviderKey: (provider, apiKey) => ipcRenderer.invoke('ai:saveKey', provider, apiKey),
+  deleteAiProviderKey: (provider) => ipcRenderer.invoke('ai:deleteKey', provider),
+  listOllamaModels: (baseUrl) => ipcRenderer.invoke('ai:listOllamaModels', baseUrl),
+  runAiCompletion: (request) => ipcRenderer.invoke('ai:complete', request),
 };
 
 contextBridge.exposeInMainWorld('dataAuditBridge', bridge);

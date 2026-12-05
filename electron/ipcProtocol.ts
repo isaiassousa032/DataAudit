@@ -16,6 +16,13 @@ import type {
   RemoteTableItem,
   SaveConnectorProfileInput,
 } from '@/core/types/connectors';
+import type {
+  AiCloudProviderKind,
+  AiCompletionRequest,
+  AiCompletionResponse,
+  AiOllamaTagsResponse,
+  AiProviderKeyStatus,
+} from '@/core/types/ai';
 
 export type WorkerCommand =
   | {
@@ -145,4 +152,11 @@ export interface ElectronDataAuditBridge {
   testConnectorConnection(profileId: string): Promise<ConnectorTestResult>;
   listRemoteTables(profileId: string): Promise<RemoteTableItem[]>;
   importRemoteTable(request: ImportRemoteTableRequest): Promise<ImportRemoteTableResult>;
+
+  /** Assistente IA Strict Privacy (safeStorage + HTTP proxy no main process) */
+  getAiKeyStatus(): Promise<AiProviderKeyStatus>;
+  saveAiProviderKey(provider: AiCloudProviderKind, apiKey: string): Promise<AiProviderKeyStatus>;
+  deleteAiProviderKey(provider: AiCloudProviderKind): Promise<AiProviderKeyStatus>;
+  listOllamaModels(baseUrl: string): Promise<AiOllamaTagsResponse>;
+  runAiCompletion(request: AiCompletionRequest): Promise<AiCompletionResponse>;
 }

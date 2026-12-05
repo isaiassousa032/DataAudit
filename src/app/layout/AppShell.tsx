@@ -31,6 +31,7 @@ import {
 } from '@/app/layout/navigation';
 import { StatusBar } from '@/app/layout/StatusBar';
 import { useAuditStore, type ActiveWorkspaceView } from '@/app/store/useAuditStore';
+import { AiAssistantDrawer } from '@/features/ai-assistant';
 import { Badge, Button, Kbd } from '@/shared/ui';
 
 const VIEW_ICONS: Record<ActiveWorkspaceView, ReactNode> = {
@@ -64,6 +65,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     setCommandPaletteOpen,
     toggleTheme,
     toggleSidebarCollapsed,
+    aiDrawerOpen,
+    toggleAiDrawer,
   } = useAuditStore();
 
   const [tableFilter, setTableFilter] = useState('');
@@ -172,7 +175,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               DataAudit
             </span>
             <Badge tone="neutral" className="hidden sm:inline-flex text-[10px] py-0">
-              v0.2.0
+              v0.3.0
             </Badge>
           </button>
 
@@ -228,8 +231,30 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </button>
 
-        {/* Right: Theme Toggle + Session Reset */}
+        {/* Right: AI Copilot Toggle + Theme Toggle + Session Reset */}
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={toggleAiDrawer}
+            className={`h-8 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-[var(--da-shadow-card)] ${
+              aiDrawerOpen
+                ? 'bg-btn-primary text-btn-primary-ink border-transparent font-semibold'
+                : 'border-border-subtle bg-elevated hover:bg-border-subtle text-ink-primary font-medium'
+            }`}
+            title="Abrir / Fechar Assistente IA Strict Privacy (Ctrl+Shift+A)"
+            aria-label="Assistente IA Strict Privacy"
+          >
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden md:inline">IA</span>
+            {preferences.privacyMode !== 'offline_only' && !aiDrawerOpen && (
+              <span
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  preferences.privacyMode === 'local_ollama_only' ? 'bg-ok' : 'bg-warn'
+                }`}
+              />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => void toggleTheme()}
@@ -471,6 +496,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         <main className="flex-1 min-w-0 min-h-0 overflow-hidden bg-canvas">{children}</main>
+
+        {/* Docked Strict Privacy AI Copilot Drawer (Ctrl+Shift+A) */}
+        <AiAssistantDrawer />
       </div>
 
       {/* IDE Status Bar */}

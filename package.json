@@ -1,7 +1,7 @@
 {
   "name": "dataaudit",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Ferramenta Desktop local-first (com fallback Web opcional) para auditoria e validação determinística de dados reais sobre DuckDB.",
   "author": "Isaias Sousa",

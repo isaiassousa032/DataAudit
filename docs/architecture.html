@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataAudit v0.2.0 — Documentação Técnica &amp; Arquitetura</title>
+  <title>DataAudit v0.3.0 — Documentação Técnica &amp; Arquitetura</title>
   <style>
     :root,
     :root[data-theme="dark"] {
@@ -636,7 +636,7 @@
     <div class="topbar-left">
       <div class="brand">
         <span class="brand-title">DataAudit</span>
-        <span class="badge"><span class="dot dot-ok"></span>v0.2.0</span>
+        <span class="badge"><span class="dot dot-ok"></span>v0.3.0</span>
       </div>
 
       <nav class="doc-switcher" aria-label="Alternar documentação">
@@ -651,7 +651,7 @@
         id="docSearch"
         class="search-input"
         type="search"
-        placeholder="Filtrar motores, regras, testes, IPC..."
+        placeholder="Filtrar motores, regras, dbt, safeStorage, IA..."
         autocomplete="off"
       />
       <span class="search-kbd" aria-hidden="true">
@@ -687,9 +687,9 @@
 
       <div class="toc-group">
         <div class="toc-heading">Núcleo Determinístico</div>
-        <a class="toc-link" href="#motores"><span>15 Motores de Auditoria</span><span class="toc-num">04</span></a>
-        <a class="toc-link" href="#regras"><span>IDs das 29 Regras</span><span class="toc-num">05</span></a>
-        <a class="toc-link" href="#exportadores"><span>Exportadores &amp; LGPD</span><span class="toc-num">06</span></a>
+        <a class="toc-link" href="#motores"><span>17 Motores &amp; Módulos v0.3</span><span class="toc-num">04</span></a>
+        <a class="toc-link" href="#regras"><span>IDs das 37 Regras</span><span class="toc-num">05</span></a>
+        <a class="toc-link" href="#exportadores"><span>Exportadores, Cofre &amp; IA</span><span class="toc-num">06</span></a>
       </div>
 
       <div class="toc-group">
@@ -710,41 +710,41 @@
       <!-- Hero -->
       <div class="hero" id="visao-geral">
         <div class="hero-eyebrow">
-          <span class="badge"><span class="dot dot-ok"></span>Release v0.2.0</span>
+          <span class="badge"><span class="dot dot-ok"></span>Release v0.3.0</span>
           <span class="badge"><span class="dot dot-info"></span>Electron 35 + @duckdb/node-api v1.4.5</span>
           <span class="badge"><span class="dot dot-violet"></span>Web Fallback DuckDB-Wasm v1.4.3</span>
           <span class="badge badge-muted">Referência Técnica</span>
         </div>
         <h1>Documentação Técnica &amp; Arquitetura</h1>
         <p class="lead">
-          Visão arquitetural do <strong>DataAudit</strong> para desenvolvedores, mantenedores e revisões de segurança: desacoplamento via <code>DataEngine</code>, isolamento em <code>utilityProcess</code>, catálogo dos 15 motores determinísticos, contratos das 29 regras, otimização do pacote Electron e pipeline CI/CD. Para instruções práticas do dia a dia, acesse o <a href="index.html"><strong>Guia de Uso</strong></a>.
+          Visão arquitetural do <strong>DataAudit v0.3.0</strong> para desenvolvedores, mantenedores e revisões de segurança: desacoplamento via <code>DataEngine</code>, isolamento em <code>utilityProcess</code>, cofre criptografado <code>electron.safeStorage</code> (Windows DPAPI), conectores externos <code>READ-ONLY</code>, Hard Privacy Firewall <code>Metadata-Only</code> para IA, catálogo dos 17 motores determinísticos e 37 regras. Para uso diário, acesse o <a href="index.html"><strong>Guia de Uso</strong></a>.
         </p>
 
         <div class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-label">Workspaces UI</div>
-            <div class="kpi-value">9</div>
+            <div class="kpi-value">10 + IA</div>
             <div class="kpi-sub">React 19 · Precision Studio</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">Motores Audit</div>
-            <div class="kpi-value">15</div>
-            <div class="kpi-sub">Agnósticos de runtime</div>
+            <div class="kpi-label">Motores Core</div>
+            <div class="kpi-value">17</div>
+            <div class="kpi-sub">Audit, dbt, Connectors, AI</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">Regras &amp; Checks</div>
-            <div class="kpi-value">29</div>
-            <div class="kpi-sub">10 ER · 6 SQL · 6 SCD2 · 7 DQ</div>
+            <div class="kpi-value">37</div>
+            <div class="kpi-sub">10 ER · 6 SQL · 6 SCD2 · 7 DQ · 8 dbt</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">Suíte Vitest</div>
-            <div class="kpi-value">43/43</div>
-            <div class="kpi-sub">10 suites · DuckDB nativo real</div>
+            <div class="kpi-value">55/55</div>
+            <div class="kpi-sub">14 suites · DuckDB nativo + mocks</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">Pacote Desktop</div>
-            <div class="kpi-value">38,97 MB</div>
-            <div class="kpi-sub">app.asar (-78% vs. raw)</div>
+            <div class="kpi-value">47,96 MB</div>
+            <div class="kpi-sub">app.asar (tedious bundled)</div>
           </div>
         </div>
       </div>
@@ -884,6 +884,9 @@
               <tr class="searchable-item"><td><strong>Disk Spilling (<code>temp_directory</code>)</strong></td><td><span class="badge"><span class="dot dot-ok"></span>Sim</span></td><td><span class="badge badge-muted">Desktop only</span></td></tr>
               <tr class="searchable-item"><td><strong>Padrões Glob (<code>vendas/*.parquet</code>)</strong></td><td><span class="badge"><span class="dot dot-ok"></span>Sim</span></td><td><span class="badge badge-muted">Desktop only</span></td></tr>
               <tr class="searchable-item"><td><strong>Anexar <code>.duckdb</code> (<code>ATTACH READ_ONLY</code>)</strong></td><td><span class="badge"><span class="dot dot-ok"></span>Sim</span></td><td><span class="badge badge-muted">Desktop only</span></td></tr>
+              <tr class="searchable-item"><td><strong>Conectores Externos (Tier 1 &amp; Tier 2 <code>READ-ONLY</code>)</strong></td><td><span class="badge"><span class="dot dot-ok"></span>9 conectores + cofre <code>safeStorage</code></span></td><td><span class="badge badge-muted">HTTPS/HTTP público</span></td></tr>
+              <tr class="searchable-item"><td><strong>Projetos <code>dbt</code> Locais (DAG + 8 Regras)</strong></td><td><span class="badge"><span class="dot dot-ok"></span><code>dialog:pickDirectory</code></span></td><td><span class="badge"><span class="dot dot-ok"></span><code>webkitdirectory</code></span></td></tr>
+              <tr class="searchable-item"><td><strong>Assistente IA <em>Strict Privacy</em> (5 Provedores)</strong></td><td><span class="badge"><span class="dot dot-ok"></span>Proxy IPC Main + DPAPI</span></td><td><span class="badge"><span class="dot dot-info"></span>Sessão volátil (sem storage)</span></td></tr>
               <tr class="searchable-item"><td><strong>Excel <code>.xlsx</code> Multi-Abas Offline</strong></td><td><span class="badge"><span class="dot dot-ok"></span>ExcelJS (Node)</span></td><td><span class="badge"><span class="dot dot-ok"></span>ExcelJS (Browser)</span></td></tr>
               <tr class="searchable-item"><td><strong>Cancelamento de Queries</strong></td><td><span class="badge"><span class="dot dot-ok"></span><code>conn.interrupt()</code></span></td><td><span class="badge"><span class="dot dot-info"></span>Worker Respawn</span></td></tr>
             </tbody>
@@ -893,7 +896,7 @@
 
       <!-- 04. Catálogo de Motores -->
       <section id="motores">
-        <h2><span class="sec-index">04</span> Catálogo dos 15 Motores Determinísticos (<code>src/core/audit/*</code>)</h2>
+        <h2><span class="sec-index">04</span> Catálogo dos 17 Motores &amp; Módulos Core (<code>src/core/*</code>)</h2>
         <div class="table-wrap">
           <table>
             <thead>
@@ -915,6 +918,9 @@
               <tr class="searchable-item"><td><code>scd2AuditEngine.ts</code></td><td><span class="badge"><span class="dot dot-violet"></span>2B</span></td><td>Auto-inferência de colunas SCD2, 6 validações via <code>LEAD</code>/<code>LAG</code>, mini-timeline de entidades quebradas e gerador de 3 testes singulares dbt.</td></tr>
               <tr class="searchable-item"><td><code>ddlDbmlParser.ts</code></td><td><span class="badge"><span class="dot dot-ok"></span>2C</span></td><td>Parsers pure-TS de SQL DDL (parênteses balanceados em <code>DECIMAL(12, 2)</code>) e DBML, extrator DuckDB com inferência PK/FK e classificação de papéis + <code>exportModelToDbml</code>.</td></tr>
               <tr class="searchable-item"><td><code>schemaModelLinterEngine.ts</code></td><td><span class="badge"><span class="dot dot-ok"></span>2C</span></td><td>10 regras determinísticas de modelagem ER/Star (incl. DFS de ciclos) + <code>validateModelFksInDuckdb</code> rodando <code>LEFT ANTI JOIN</code> real no DuckDB.</td></tr>
+              <tr class="searchable-item"><td><code>dbtProjectParser.ts</code> &amp; <code>dbtProjectAuditor.ts</code></td><td><span class="badge"><span class="dot dot-ok"></span>3A</span></td><td>Parser pure-TS de <code>dbt_project.yml</code>, modelos SQL (<code>ref</code>/<code>source</code>), <code>schema.yml</code>, seeds e testes + auditor de 8 regras, reuso do SQL Linter e gerador de <code>schema.yml</code>.</td></tr>
+              <tr class="searchable-item"><td><code>readOnlySqlGuard.ts</code> &amp; <code>connectorSqlBuilders.ts</code></td><td><span class="badge"><span class="dot dot-ok"></span>3B</span></td><td>Guarda estrito <code>assertReadOnlySql()</code> bloqueando qualquer DML/DDL, builders parametrizados Tier 1 (DuckDB <code>ATTACH READ_ONLY</code>/<code>CREATE SECRET</code>) e adaptadores Tier 2 (<code>tedious</code>, BigQuery JWT RS256, Snowflake SQL REST v2).</td></tr>
+              <tr class="searchable-item"><td><code>privacyFirewall.ts</code> &amp; <code>aiProviders.ts</code></td><td><span class="badge"><span class="dot dot-ok"></span>3C</span></td><td>Hard Privacy Firewall <code>Metadata-Only</code> (remove <code>sampleRows</code>, exemplos de higiene, PII e bloqueia não-loopback em <code>local_ollama_only</code>) + cliente HTTP para Ollama, Gemini, OpenRouter, OpenAI/Compatível e Anthropic.</td></tr>
             </tbody>
           </table>
         </div>
@@ -922,13 +928,14 @@
 
       <!-- 05. Referência Técnica de Regras -->
       <section id="regras">
-        <h2><span class="sec-index">05</span> Referência Técnica das 29 Regras &amp; Checagens</h2>
+        <h2><span class="sec-index">05</span> Referência Técnica das 37 Regras &amp; Checagens</h2>
 
         <div class="tabs" role="tablist">
           <button class="tab-btn active" data-tab="tab-er" type="button">Linter ER / Star (10)</button>
           <button class="tab-btn" data-tab="tab-sql" type="button">Linter SQL (6)</button>
           <button class="tab-btn" data-tab="tab-scd2" type="button">SCD Tipo 2 (6)</button>
           <button class="tab-btn" data-tab="tab-dq" type="button">Contratos DQ (7)</button>
+          <button class="tab-btn" data-tab="tab-dbt" type="button">Auditoria dbt (8)</button>
         </div>
 
         <div id="tab-er" class="tab-panel active">
@@ -999,13 +1006,31 @@
             </table>
           </div>
         </div>
+
+        <div id="tab-dbt" class="tab-panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Rule ID</th><th>Severidade</th><th>Critério Estático sobre o Projeto <code>dbt</code></th></tr></thead>
+              <tbody>
+                <tr class="searchable-item"><td><code>DBT_BROKEN_REF</code></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL</span></td><td><code>{{ ref('...') }}</code> ou <code>{{ source('...', '...') }}</code> sem destino correspondente no projeto.</td></tr>
+                <tr class="searchable-item"><td><code>DBT_DAG_CYCLE</code></td><td><span class="badge"><span class="dot dot-danger"></span>FAIL</span></td><td>Ciclo dirigido detectado por DFS em 3 cores entre modelos <code>dbt</code>.</td></tr>
+                <tr class="searchable-item"><td><code>DBT_MISSING_PK_TESTS</code></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>Modelo <code>mart</code>/<code>dim</code>/<code>fct</code> sem testes <code>unique</code> + <code>not_null</code> em sua chave primária.</td></tr>
+                <tr class="searchable-item"><td><code>DBT_STAGING_REFS_MODEL</code></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>Modelo <code>stg_*</code> referenciando outro modelo via <code>ref()</code> em vez de <code>source()</code>.</td></tr>
+                <tr class="searchable-item"><td><code>DBT_UNDOCUMENTED_MODEL</code></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>Arquivo <code>.sql</code> sem entrada ou descrição correspondente em <code>schema.yml</code>.</td></tr>
+                <tr class="searchable-item"><td><code>DBT_ORPHAN_MODEL</code></td><td><span class="badge"><span class="dot dot-info"></span>INFO</span></td><td>Modelo <code>staging</code>/<code>intermediate</code> sem nenhum consumidor downstream no DAG.</td></tr>
+                <tr class="searchable-item"><td><code>DBT_SELECT_STAR_MODEL</code></td><td><span class="badge"><span class="dot dot-info"></span>INFO</span></td><td>Uso de <code>SELECT *</code> em modelo final de camada <code>mart</code>.</td></tr>
+                <tr class="searchable-item"><td><code>DBT_SQL_ANTIPATTERN</code></td><td><span class="badge"><span class="dot dot-warn"></span>WARN</span></td><td>Reuso integrado do <code>sqlLinterEngine</code> sobre o SQL de cada modelo (Jinja sanitizado).</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
-      <!-- 06. Exportadores & LGPD -->
+      <!-- 06. Exportadores, Cofre & IA -->
       <section id="exportadores">
-        <h2><span class="sec-index">06</span> Exportadores &amp; Garantias de Redação LGPD</h2>
+        <h2><span class="sec-index">06</span> Exportadores LGPD, Cofre <code>safeStorage</code> &amp; Hard Privacy Firewall</h2>
         <div class="callout ok">
-          <strong>Contrato de Privacidade em <code>auditReportExporter.ts</code>:</strong> quando <code>options.redactRowSamples === true</code> (padrão Metadata-Only), o exportador zera <code>sampleRows</code>, redige <code>minValue</code>/<code>maxValue</code> de colunas PII como <code>[REDACTED_PII]</code>, oculta <code>examples</code> de higiene de strings, redige <code>redactedSample</code> como <code>[REDACTED]</code>, e omite <code>sampleFailingRows</code>, <code>duplicateSamples</code>, <code>modifiedSamples</code> e <code>brokenEntitySamples</code> — validado por testes automatizados em Vitest.
+          <strong>Contrato 0-Leak (Relatórios + Assistente IA):</strong> no exportador (<code>auditReportExporter.ts</code>) e no Hard Privacy Firewall da IA (<code>privacyFirewall.ts</code>), <code>sampleRows</code>, <code>examples</code> de higiene, amostras de erros/diff/SCD2 e <code>minValue</code>/<code>maxValue</code> de strings/PII são obrigatoriamente omitidos ou redigidos, além de <code>enforcePrivacyFirewall()</code> bloquear chamadas em <code>offline_only</code> e restringir <code>local_ollama_only</code> estritamente a <code>127.0.0.1</code> / <code>localhost</code>. Credenciais de conectores e API keys ficam cifradas em <strong>Windows DPAPI (<code>electron/credentialStore.ts</code>)</strong> e nunca entram no <code>localStorage</code>.
         </div>
         <div class="card-grid">
           <div class="card searchable-item">
@@ -1030,17 +1055,19 @@
           <div class="card">
             <div class="card-title">Árvore de Diretórios</div>
             <pre><code>DataAudit/
-├── electron/                 # main, preload, duckdbWorker (utilityProcess), NativeDuckDBCore
+├── electron/                 # main, preload, duckdbWorker, credentialStore (safeStorage), connectors/
 │   └── __tests__/            # nativeDuckdbCore.test.ts (7 testes)
 ├── src/
 │   ├── app/                  # App.tsx, AppShell, CommandPalette, StatusBar, useAuditStore
 │   ├── core/
 │   │   ├── engine/           # DataEngine, ElectronDataEngine, WasmDataEngine, ExcelJS, serializer
-│   │   ├── audit/            # 15 motores + 5 suites Vitest (Fases 1A, 1B, 2A, 2B, 2C)
+│   │   ├── audit/            # 17 motores (Raio-X, JOINs, DQ, Diff, Temporal, ER, dbt) + 6 suites Vitest
+│   │   ├── connectors/       # readOnlySqlGuard, connectorSqlBuilders + suite Vitest 3B
+│   │   ├── ai/               # privacyFirewall, aiProviders, aiClient + suite Vitest 3C
 │   │   ├── exporters/        # auditReportExporter, dbtSchemaYamlExporter, fileExport
 │   │   ├── storage/          # Dexie.js (histórico SQL, contratos DQ) &amp; preferences.ts
-│   │   └── types/            # audit, dq, queryAudit, diff, temporal, schemaModel
-│   ├── features/             # 9 workspaces (sources → schema-modeler → settings)
+│   │   └── types/            # audit, dq, queryAudit, diff, temporal, schemaModel, dbtProject, connectors, ai
+│   ├── features/             # 10 workspaces + ai-assistant/AiAssistantDrawer
 │   └── shared/ui/            # Badge, Button, Kbd (Precision Studio tokens)
 ├── scripts/                  # build-electron, copy-duckdb-assets, generate-icons, fixtures, checksums
 ├── docs/                     # index.html (Guia de Uso), architecture.html, PLANNING.md
@@ -1079,7 +1106,7 @@ npm install --legacy-peer-deps
 npm run dev:desktop
 npm run dev:web
 
-# Fixtures multi-formato, typecheck (app + electron) e Vitest (10 arquivos · 43 testes)
+# Fixtures multi-formato, typecheck (app + electron) e Vitest (14 arquivos · 55 testes)
 npm run generate:fixtures
 npm run typecheck
 npm test
@@ -1092,7 +1119,7 @@ npm run dist:win            # Instalador NSIS + Portable .exe em release/
 npm run checksums:release</code></pre>
         </div>
 
-        <h3>Mapa da Suíte Vitest (<code>10/10</code> arquivos · <code>43/43</code> testes)</h3>
+        <h3>Mapa da Suíte Vitest (<code>14/14</code> arquivos · <code>55/55</code> testes)</h3>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Suite</th><th>Testes</th><th>Escopo Validado</th></tr></thead>
@@ -1103,6 +1130,10 @@ npm run checksums:release</code></pre>
               <tr class="searchable-item"><td><code>src/core/audit/__tests__/phase2aDiffAndReconciliation.test.ts</code></td><td>5</td><td>Schema Drift, <code>EXCEPT ALL</code>, diff por chave <em>Antes→Depois</em> e reconciliação Bronze→Silver→Gold.</td></tr>
               <tr class="searchable-item"><td><code>src/core/audit/__tests__/phase2bTemporalAndScd2.test.ts</code></td><td>4</td><td>Gaps/volume/sentinelas temporais, 6 violações SCD2 + baseline limpo + 3 testes dbt.</td></tr>
               <tr class="searchable-item"><td><code>src/core/audit/__tests__/phase2cSchemaModeler.test.ts</code></td><td>4</td><td>Parsers DDL/DBML + roundtrip, 10 regras ER/Star, baseline score 100 e <code>LEFT ANTI JOIN</code> FK.</td></tr>
+              <tr class="searchable-item"><td><code>src/core/audit/__tests__/phase3aDbtProjectAuditor.test.ts</code></td><td>3</td><td>Parser local <code>dbt</code>, detecção das 8 regras + ciclos DAG e geração de <code>schema.yml</code> faltante.</td></tr>
+              <tr class="searchable-item"><td><code>src/core/connectors/__tests__/phase3bExternalConnectors.test.ts</code></td><td>4</td><td>Guarda <code>READ-ONLY</code>, builders SQL Tier 1 (SQLite real no DuckDB), redação de erros e Tier 2.</td></tr>
+              <tr class="searchable-item"><td><code>src/core/ai/__tests__/phase3cAiStrictPrivacy.test.ts</code></td><td>3</td><td>Prova 0-leak <code>Metadata-Only</code>, bloqueio <code>offline_only</code>/loopback e 5 provedores via mock HTTP.</td></tr>
+              <tr class="searchable-item"><td><code>src/features/ai-assistant/__tests__/markdownMessage.test.tsx</code></td><td>2</td><td>Renderização Markdown segura (GFM, negritos/itálicos aninhados, blocos SQL) em tempo linear.</td></tr>
               <tr class="searchable-item"><td><code>src/app/layout/__tests__/commandPaletteSearch.test.ts</code></td><td>4</td><td>Busca fuzzy e ranqueamento da Command Palette (<code>Ctrl+K</code>).</td></tr>
               <tr class="searchable-item"><td><code>src/core/engine/__tests__/valueSerializer.test.ts</code></td><td>4</td><td>BigInt, datas, Buffers e Apache Arrow 128-bit <code>Decimal[Pe+S]</code>.</td></tr>
               <tr class="searchable-item"><td><code>src/core/engine/__tests__/xlsxRowsToSql.test.ts</code></td><td>3</td><td>Conversão segura de planilhas ExcelJS para SQL DuckDB.</td></tr>
@@ -1112,7 +1143,7 @@ npm run checksums:release</code></pre>
         </div>
 
         <div class="callout warn">
-          <strong>Otimização <code>electron-builder.yml</code> &amp; Smoke Test em CI:</strong> pacotes exclusivos do frontend já embutidos pelo Vite em <code>dist-renderer/</code> (<code>monaco-editor</code>, <code>lucide-react</code>, <code>@xyflow</code>, <code>@dagrejs</code>, <code>apache-arrow</code>, <code>react-dom</code>, etc.) são excluídos do <code>app.asar</code>, reduzindo-o de ~175 MB para <strong>38,97 MB</strong> (com <code>asarUnpack</code> restrito a <code>node_modules/@duckdb/**</code>). O workflow <code>.github/workflows/release.yml</code> dispara em tags <code>v*</code>, executa <code>DataAudit.exe --smoke-test</code> no binário real empacotado, gera <code>SHA256SUMS.txt</code> e publica no GitHub Releases.
+          <strong>Otimização <code>electron-builder.yml</code> &amp; Smoke Test em CI:</strong> pacotes exclusivos do frontend já embutidos pelo Vite em <code>dist-renderer/</code> (<code>monaco-editor</code>, <code>lucide-react</code>, <code>@xyflow</code>, <code>@dagrejs</code>, <code>apache-arrow</code>, <code>react-dom</code>) e transitivos do <code>tedious</code> já embutidos pelo esbuild (<code>@azure/*</code>, <code>@typespec/*</code>) são excluídos do <code>app.asar</code>, mantendo-o compacto em <strong>47,96 MB</strong> (com <code>asarUnpack</code> restrito a <code>node_modules/@duckdb/**</code>). O workflow <code>.github/workflows/release.yml</code> dispara em tags <code>v*</code>, executa <code>DataAudit.exe --smoke-test</code> no binário real empacotado, gera <code>SHA256SUMS.txt</code> e publica no GitHub Releases.
         </div>
       </section>
 
@@ -1147,19 +1178,19 @@ npm run checksums:release</code></pre>
           <div class="milestone">
             <div class="milestone-top">
               <span class="milestone-ver">v0.3.0 — Fase 3</span>
-              <span class="badge"><span class="dot dot-info"></span>Próxima</span>
+              <span class="badge"><span class="dot dot-ok"></span>Entregue</span>
             </div>
             <ul class="card-list">
-              <li>Assistente IA <em>Strict Privacy</em> (<strong>Ollama local</strong> + BYOK estritamente <code>Metadata-Only</code>).</li>
-              <li>Leitor de projetos <code>dbt</code> locais no disco (DAG, lineage e auditoria de modelos).</li>
-              <li>Conectores externos (PostgreSQL, MySQL, SQLite, S3/GCS, SQL Server, BigQuery, Snowflake).</li>
+              <li><strong>3A:</strong> Leitor de projetos <code>dbt</code> locais (DAG <code>@xyflow/react</code>, 8 regras + gerador <code>schema.yml</code>).</li>
+              <li><strong>3B:</strong> Conectores externos <code>READ-ONLY</code> (Tier 1 DuckDB + MSSQL/BigQuery/Snowflake) + cofre <code>safeStorage</code>.</li>
+              <li><strong>3C:</strong> Assistente IA <em>Strict Privacy</em> (Hard Firewall <code>Metadata-Only</code>, Payload Inspector, Ollama + Gemini/OpenAI/Anthropic).</li>
             </ul>
           </div>
         </div>
       </section>
 
       <footer>
-        <span>DataAudit <strong>v0.2.0</strong> · Documentação Técnica &amp; Arquitetura Offline</span>
+        <span>DataAudit <strong>v0.3.0</strong> · Documentação Técnica &amp; Arquitetura Offline</span>
         <span>
           <a href="index.html">← Voltar para o Guia de Uso</a>
           ·

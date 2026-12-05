@@ -12,6 +12,14 @@ export const UiThemeSchema = z.enum(['dark', 'light']);
 
 export type UiTheme = z.infer<typeof UiThemeSchema>;
 
+export const AiProviderPrefSchema = z.enum([
+  'ollama',
+  'gemini',
+  'openrouter',
+  'openai_compatible',
+  'anthropic',
+]);
+
 export const UserPreferencesSchema = z.object({
   queryTimeoutMs: z.number().int().min(3000).max(300000).default(30000),
   maxPreviewRows: z.number().int().min(100).max(50000).default(1000),
@@ -23,6 +31,15 @@ export const UserPreferencesSchema = z.object({
   csvAllVarcharByDefault: z.boolean().default(false),
   theme: UiThemeSchema.default('dark'),
   sidebarCollapsed: z.boolean().default(false),
+  // Configurações não-sensíveis de IA (API keys NUNCA são salvas em localStorage!)
+  aiProvider: AiProviderPrefSchema.default('ollama'),
+  aiOllamaUrl: z.string().default('http://127.0.0.1:11434'),
+  aiOllamaModel: z.string().default('qwen2.5-coder:7b'),
+  aiGeminiModel: z.string().default('gemini-2.5-flash'),
+  aiOpenRouterModel: z.string().default('google/gemini-2.5-flash'),
+  aiOpenAiBaseUrl: z.string().default('https://api.openai.com/v1'),
+  aiOpenAiModel: z.string().default('gpt-4o-mini'),
+  aiAnthropicModel: z.string().default('claude-haiku-5-5'),
 });
 
 export type UserPreferences = z.infer<typeof UserPreferencesSchema>;

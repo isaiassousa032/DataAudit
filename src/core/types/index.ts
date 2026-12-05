@@ -6,3 +6,4 @@ export * from './temporal';
 export * from './schemaModel';
 export * from './dbtProject';
 export * from './connectors';
+export * from './ai';

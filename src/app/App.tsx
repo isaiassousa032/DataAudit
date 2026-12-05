@@ -21,6 +21,7 @@ export function App() {
   const toggleCommandPalette = useAuditStore((s) => s.toggleCommandPalette);
   const toggleSidebarCollapsed = useAuditStore((s) => s.toggleSidebarCollapsed);
   const toggleTheme = useAuditStore((s) => s.toggleTheme);
+  const toggleAiDrawer = useAuditStore((s) => s.toggleAiDrawer);
 
   // Sincroniza tema Dark/Light no <html> e meta theme-color
   useEffect(() => {
@@ -48,7 +49,7 @@ export function App() {
     };
   }, [bootstrapEngine]);
 
-  // Atalhos globais de estúdio (Ctrl+K, Ctrl+B, Ctrl+Shift+L, Alt+1..6)
+  // Atalhos globais de estúdio (Ctrl+K, Ctrl+B, Ctrl+,, Ctrl+Shift+L, Ctrl+Shift+A, Alt+1..9)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
@@ -75,10 +76,17 @@ export function App() {
         return;
       }
 
-      if (mod && e.shiftKey && !e.altKey && key === 'd') {
+      if (mod && !e.altKey && !e.shiftKey && key === ',') {
         e.preventDefault();
         e.stopPropagation();
-        setActiveView('dbt');
+        setActiveView('settings');
+        return;
+      }
+
+      if (mod && e.shiftKey && !e.altKey && key === 'a') {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleAiDrawer();
         return;
       }
 
@@ -96,7 +104,7 @@ export function App() {
 
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [setActiveView, toggleCommandPalette, toggleSidebarCollapsed, toggleTheme]);
+  }, [setActiveView, toggleAiDrawer, toggleCommandPalette, toggleSidebarCollapsed, toggleTheme]);
 
   return (
     <AppShell>

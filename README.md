@@ -6,10 +6,10 @@ Ferramenta **Desktop local-first** (com **Fallback Web opcional** via interface 
 
 ---
 
-## Principais Recursos (v0.2.0 — Audit Core + Auditoria de Pipelines & Modelagem)
+## Principais Recursos (v0.3.0 — Audit Core, Pipelines, dbt, Conectores & IA Strict Privacy)
 
 - **Interface Precision Studio (Dark & Light Mode):**
-  - Alternância instantânea entre tema Escuro e Claro sincronizada com o Monaco Editor e o canvas ER, barra lateral recolhível (`Ctrl+B`), Command Palette global (`Ctrl+K`), barra de status IDE e atalhos `Alt+1..9`.
+  - Alternância instantânea entre tema Escuro e Claro sincronizada com o Monaco Editor e os grafos React Flow, barra lateral recolhível (`Ctrl+B`), Command Palette global (`Ctrl+K`), barra de status IDE, Drawer acoplável de IA (`Ctrl+Shift+A`) e atalhos `Alt+1..9` / `Ctrl+,`.
 - **Ingestão Local Multi-Formato (Zero-Copy no Desktop):**
   - `.parquet` (incluindo múltiplos arquivos e padrões glob como `C:\dados\vendas_2026\*.parquet`), `.csv`/`.tsv` (delimitador + modo `all_varchar` para preservar zeros à esquerda), `.json`/`.jsonl`, `.xlsx` multi-abas 100% offline (`exceljs`) e `.duckdb` (`ATTACH READ_ONLY` instantâneo no Desktop).
 - **SQL Workbench Completo:**
@@ -35,6 +35,16 @@ Ferramenta **Desktop local-first** (com **Fallback Web opcional** via interface 
 - **Modelagem ER / Star Schema (v0.2.0):**
   - **Diagrama Interativo (`@xyflow/react` + `@dagrejs/dagre`):** extração automática da sessão DuckDB + parsers pure-TS de **SQL DDL** e **DBML**, classificação de papéis (`FACT`/`DIM`/`STG`/`BRG`) e auto-layout LR/TB.
   - **Linter Dimensional (10 Regras) + Validação FK Runtime:** detecta PK ausente, `Fact → Fact`, Snowflake profundo (`≥ 3` saltos), Chasm Trap estrutural, tabelas órfãs, tipo divergente na FK, fato monolítica, PII em fato, drift de nomenclatura e ciclos/duplicatas; executa `LEFT ANTI JOIN` real no DuckDB marcando arestas quebradas com SQL de investigação e engenharia reversa para `.dbml`.
+- **Leitor Local de Projetos `dbt` (`Alt+9` — v0.3.0):**
+  - Lê pastas `dbt` locais direto do disco (`dbt_project.yml`, `models/**/*.sql`, `models/**/*.yml`, `seeds/`, `tests/`) sem precisar instalar Python/dbt-core, resolvendo `{{ ref() }}` e `{{ source() }}` em um **DAG interativo (`@xyflow/react`)** com destaque de linhagem *upstream/downstream*.
+  - **Auditoria Estática de 8 Regras + SQL Linter:** detecta modelos órfãos, referências quebradas, `SELECT *`, `ref()` dentro de `staging`, ausência de `schema.yml`, falta de testes `unique`/`not_null` em chaves primárias, ciclos no DAG e SQL anti-patterns, gerando `schema.yml` faltante em 1 clique.
+- **Conectores Externos `READ-ONLY` & Cofre Criptografado (`Alt+1` — v0.3.0):**
+  - **Tier 1 (Nativo DuckDB):** `SQLite`, `PostgreSQL`, `MySQL`, `Amazon S3 / R2 / MinIO`, `Google Cloud Storage` e `HTTPS/HTTP` (Parquet/CSV/JSON) anexados em modo somente leitura (`READ_ONLY`) direto na sessão DuckDB.
+  - **Tier 2 (Cloud Warehouses — Desktop):** adaptadores leves para **SQL Server (`tedious`)**, **Google BigQuery (REST API v2 + JWT RS256)** e **Snowflake (SQL REST API v2)** com guarda `assertReadOnlySql()` bloqueando qualquer DML/DDL.
+  - **Cofre Criptografado (`electron.safeStorage`):** senhas, tokens e Service Accounts ficam cifrados via **Windows DPAPI** fora do Renderer — zero credenciais em texto puro ou `localStorage`.
+- **Assistente IA *Strict Privacy* (`Ctrl+Shift+A` — v0.3.0):**
+  - Nasce em modo **`Offline Only`** (0 tráfego de rede). O usuário pode ativar **Ollama Local (`127.0.0.1` loopback-only)** ou **Cloud BYOK** (**Google Gemini**, **OpenRouter**, **OpenAI / Compatível** e **Anthropic Claude**) com chaves cifradas no cofre `safeStorage`.
+  - **Hard Privacy Firewall (`Metadata-Only`) + Payload Inspector + Markdown:** remove obrigatoriamente `sampleRows`, exemplos de higiene, amostras de erro e min/max de strings/PII antes de qualquer requisição, exibe o JSON exato em tempo real no Drawer (`0 linhas brutas`), renderiza respostas formatadas em **Markdown** (com alternância `Markdown / Texto`) e permite abrir SQL sugerido em 1 clique no Workbench ou no Auditor de JOINs.
 
 ---
 
@@ -46,6 +56,8 @@ Ferramenta **Desktop local-first** (com **Fallback Web opcional** via interface 
 | Leitura direta do SSD (Zero-Copy `VIEW`, multi-GB) | Sim (com *disk spilling* fora da RAM) | Memória da aba (recomendado até ~300 MB) |
 | Padrões glob (`vendas/*.parquet`) | Sim | Não |
 | Anexar bancos `.duckdb` (`ATTACH READ_ONLY`) | Sim | Não |
+| Conectores Externos (`Postgres`, `MySQL`, `S3`, `MSSQL`, `BigQuery`, `Snowflake`) | Sim (Cofre `safeStorage` DPAPI) | Somente `HTTPS/HTTP` público |
+| Assistente IA (`Ollama Local` + `Gemini`/`OpenAI`/`Anthropic` `Metadata-Only`) | Sim (Proxy IPC + `safeStorage`) | Sessão volátil (sem salvar chaves) |
 | Cancelamento nativo (`conn.interrupt()`) | Sim (`utilityProcess` isolado) | Respawn limpo do Web Worker |
 | Uso em notebooks corporativos sem permissão de `.exe` | Depende de liberação de TI | **Sim (zero instalação)** |
 
@@ -60,7 +72,7 @@ Acesse a aba **[Releases](https://github.com/isaiassousa032/DataAudit/releases)*
 3. **Web Fallback (`DataAudit-WebFallback-x.y.z.zip`):** pasta estática pronta para servir localmente ou em intranet (`npx serve` / `vite preview`).
 4. **Integridade (`SHA256SUMS.txt`):** confira o hash antes de executar no PowerShell:
    ```powershell
-   Get-FileHash .\DataAudit-Portable-0.2.0-x64.exe -Algorithm SHA256
+   Get-FileHash .\DataAudit-Portable-0.3.0-x64.exe -Algorithm SHA256
    ```
 
 > **Nota transparente sobre o Windows SmartScreen:** por ser um projeto open-source distribuído sem certificado comercial EV Code Signing, o Windows Defender SmartScreen pode mostrar o alerta *"O Windows protegeu o computador"* na primeira execução. Clique em **Mais informações → Executar assim mesmo** (ou valide o hash em `SHA256SUMS.txt` ou utilize a versão **Web Fallback**).
@@ -69,9 +81,11 @@ Acesse a aba **[Releases](https://github.com/isaiassousa032/DataAudit/releases)*
 
 ## Política de Privacidade
 
-Na v0.2.0, o DataAudit opera **100% offline e determinístico (`Offline Only`)**:
-- Zero telemetria, zero backend externo, zero upload de arquivos.
-- Exportações de relatório em Markdown/JSON ativam automaticamente o modo **Ocultar amostras de linhas (Metadata-Only · LGPD Safe)** quando há PII detectado.
+Na v0.3.0, o DataAudit preserva a postura **Local-First & Strict Privacy**:
+- **Padrão de fábrica `Offline Only`:** zero telemetria, zero backend próprio, zero upload automático de arquivos.
+- **Assistente IA opcional (`Ollama Local` ou `Cloud BYOK Metadata-Only`):** bloqueado por padrão; quando habilitado pelo usuário, passa por um **Hard Privacy Firewall** que remove linhas brutas, exemplos de strings e valores de colunas PII (auditável no **Payload Inspector JSON** antes de cada envio).
+- **Cofre Criptografado (`electron.safeStorage`):** credenciais de conectores externos e API keys de IA são criptografadas pelo SO (Windows DPAPI) e nunca são gravadas no `localStorage`.
+- **Relatórios LGPD-Safe:** exportações Markdown/JSON ativam automaticamente o modo **Ocultar amostras de linhas (Metadata-Only · LGPD Safe)** quando há PII detectado.
 
 ---
 
@@ -103,10 +117,12 @@ npm run checksums:release
 ```
 
 ### Publicando uma nova Release no GitHub
-O workflow [`.github/workflows/release.yml`](./.github/workflows/release.yml) gera, testa (`DataAudit.exe --smoke-test`), calcula `SHA256SUMS.txt` e publica automaticamente os binários Windows + Web Fallback ao enviar uma tag `v*` (ex.: `git tag v0.2.0 && git push origin v0.2.0`) ou via execução manual em **Actions → Release → Run workflow**.
+O workflow [`.github/workflows/release.yml`](./.github/workflows/release.yml) gera, testa (`DataAudit.exe --smoke-test`), calcula `SHA256SUMS.txt` e publica automaticamente os binários Windows + Web Fallback ao enviar uma tag `v*` (ex.: `git tag v0.3.0 && git push origin v0.3.0`) ou via execução manual em **Actions → Release → Run workflow**.
 
 ---
 
-## Próximas Fases (Roadmap Pós-v0.2)
+## Histórico de Versões (Entregues)
 
-- **Fase 3:** Assistente IA Strict Privacy (`Metadata-Only` + **Ollama local** + BYOK opcional), auditoria de pastas `dbt` locais no disco (DAG + lineage) e conectores externos (PostgreSQL, MySQL, SQLite, S3/GCS, SQL Server, BigQuery, Snowflake).
+- **`v0.1.0` — Audit Core & Precision Studio:** Ingestão multi-formato, SQL Workbench, Raio-X, JOINs/SQL Linter, Contratos DQ + dbt, empacotamento Windows + Web Fallback.
+- **`v0.2.0` — Pipelines, Temporal & ER/Star:** Schema Drift, Batch Diff (`EXCEPT ALL`/Chave), Reconciliação Bronze→Silver→Gold, Completude Temporal, SCD Tipo 2 e Modelagem ER/Star (`@xyflow/react`).
+- **`v0.3.0` — Projetos dbt, Conectores READ-ONLY & IA Strict Privacy:** Leitor de pastas `dbt` locais (DAG + 8 regras), conectores externos `READ-ONLY` com cofre `safeStorage` (Tier 1 DuckDB + SQL Server/BigQuery/Snowflake) e Assistente IA `Metadata-Only` (Ollama Local + Gemini/OpenAI/Anthropic) com Payload Inspector.
